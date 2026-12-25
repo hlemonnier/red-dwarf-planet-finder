@@ -1,0 +1,64 @@
+"""Check 10: the star's own evidence cut in half-day blocks, shuffled inside each sector, and searched again like the real one.
+
+usage: shuffle.py 1000 TIC,TIC"""
+
+import os, sys
+
+os.environ["NUMBA_NUM_THREADS"] = "1"
+import paths
+import numpy as np, pandas as pd, pipeline as pl, time, concurrent.futures as cf
+
+H = paths.WORK
+L = 72
+s = pd.read_parquet(paths.SIGNALS).drop_duplicates("tic").set_index("tic")
+
+
+def run(a):
+    tic, i0, n = a
+    z = np.load(f"{H}out/ab_{tic}.npz")
+    A, B, F, t0 = z["A"], z["B"], z["F"], z["t0"]
+    R = float(s.RADIUS[tic])
+    M = float(np.clip(R, 0.09, 0.65))
+    N = A.shape[2]
+    o = []
+    for j in range(i0, i0 + n):
+        g = np.random.default_rng([int(tic), j + 1, 5])
+        a_, b_ = A.copy(), B.copy()
+        f = F.copy()
+        if j >= 0:
+            for q in range(len(A)):
+                bl = [np.arange(k, min(k + L, N)) for k in range(0, N, L)]
+                p = np.concatenate([bl[k] for k in g.permutation(len(bl))])
+                a_[q] = A[q][:, p]
+                b_[q] = B[q][:, p]
+                f[q] = F[q][..., p]
+        r = pl.find(a_, b_, f, t0, M, R)[0]
+        o.append((tic, j, r[0, 0] if len(r) else 0, r[0, 1] if len(r) else 0))
+    return o
+
+
+if __name__ == "__main__":
+    T = [int(t) for t in sys.argv[2].split(",")]
+    n = int(sys.argv[1])
+    for t in T:
+        a = time.time()
+        r = run((t, -1, 1))
+        dt = time.time() - a
+        print(t, "real", r[0][2:], "%.1f s" % dt, flush=True)
+        J = [(t, i, 5) for i in range(0, n, 5)]
+        with cf.ProcessPoolExecutor(4) as ex:
+            q = [x for y in ex.map(run, J) for x in y]
+        d = pd.DataFrame(q, columns="tic j S P".split())
+        d.to_parquet(H + f"out/shuf_{t}.parquet")
+        print(
+            t,
+            "n",
+            len(d),
+            "best",
+            d.S.max().round(2),
+            "p",
+            (d.S >= r[0][2]).mean(),
+            "95%%: %.2f" % d.S.quantile(0.95),
+            "%.0f s" % (time.time() - a),
+            flush=True,
+        )

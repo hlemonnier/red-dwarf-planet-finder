@@ -30,4 +30,4 @@ def test_candidate_table_is_up_to_date():
     old = pd.read_csv("results/candidates_22.csv", keep_default_na=False, na_values=[""])
     old["reported_in"] = old.reported_in.fillna("")
     pd.testing.assert_frame_equal(new, old, check_dtype=False)
-    assert new.status.value_counts().tolist() == [11, 9, 2]
+    assert new.status.value_counts().tolist() == [16, 6]

@@ -1,4 +1,4 @@
-"""The two figures of the README, from the tables in data/."""
+"""The first figure of the README, from the tables in data/. The second one is made by ruleout/folded.py."""
 
 import matplotlib
 
@@ -64,30 +64,5 @@ def figure_recovery(path):
     fig.savefig(path, dpi=160)
 
 
-def figure_candidates(path):
-    d = pd.read_parquet("data/folds.parquet")
-    c = pd.read_csv("results/candidates_22.csv")
-    c = c[c.status == "reported in no source checked"]
-    fig, axes = plt.subplots(3, 3, figsize=(10.5, 8.2))
-    for ax, x in zip(axes.flat, c.itertuples()):
-        g = d[(d.tic == x.tic) & (abs(d.P / x.period_d - 1) < 0.001)]
-        ax.axhline(0, color="#bfbfbf", lw=1)
-        for s, col in (("search", "#4d4d4d"), ("unseen", BLUE)):
-            q = g[g.set == s]
-            ax.errorbar(q.h, q.ppm / 1e4, q.err / 1e4, fmt="o", ms=4, lw=1.1, color=col)
-        ax.set_title(f"TIC {x.tic}, {x.period_d:.3f} d", fontsize=10)
-    for ax in axes[-1]:
-        ax.set_xlabel("hours from mid-transit")
-    for ax in axes[:, 0]:
-        ax.set_ylabel("brightness (%)")
-    k = [plt.Line2D([], [], marker="o", ls="", color=a) for a in ("#4d4d4d", BLUE)]
-    fig.legend(
-        k, ["data used by the search", "data the search never read"], loc="upper left", ncols=2, frameon=False
-    )
-    fig.tight_layout(rect=(0, 0, 1, 0.96))
-    fig.savefig(path, dpi=150)
-
-
 if __name__ == "__main__":
     figure_recovery("docs/recovery.png")
-    figure_candidates("docs/candidates.png")

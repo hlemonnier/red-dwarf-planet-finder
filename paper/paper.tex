@@ -1,0 +1,176 @@
+\documentclass[twocolumn]{aastex631}
+\usepackage{amsmath}
+\shorttitle{Planets in raw light curves of red dwarfs}
+\shortauthors{Lemonnier}
+\input{numbers}
+\begin{document}
+
+\title{Reading Raw TESS Light Curves of Red Dwarfs with a Neural Network: \\ a Transit Search of 57,276 Stars and \Nsurvivors{} Planet Candidates}
+
+\author{Hugo Lemonnier}
+\affiliation{[affiliation to be completed]}
+
+\begin{abstract}
+Spots and flares hide the transits of small planets in front of red dwarfs, and most searches flatten the star's brightness before they look for dips. I train a neural network to read the light curve as TESS recorded it and to return, for every time and duration, the log-likelihood of a transit depth. These terms add up over transits, so the search for a period stays the classical one. On 3000 stars that no method had seen, each with one simulated planet, the network recovers 46.8\% of the planets at a 5\% false alarm rate, against 41.0\% for a Gaussian process fitted together with the transit and 32.7\% for a running median. At a 1\% rate the lead over the Gaussian process (1.6 points) is not significant. I then search 57,276 red dwarfs observed at 2-minute cadence in sectors 1 to 109. Nine signals were on no official list and in no source that I had read. I wrote down eleven checks and their limits before running them on these nine, and tested them on 24 known planets and 12 known false positives. \AbstractOutcome{} None of these signals is a confirmed planet.
+\end{abstract}
+
+\keywords{Exoplanet detection methods (489) --- Transit photometry (1709) --- M dwarf stars (982) --- Neural networks (1933)}
+
+\section{Introduction}
+
+A planet the size of the Earth dims a Sun by 0.008\% and a red dwarf of a fifth of its size by 0.2\%. This is why the Transiting Exoplanet Survey Satellite \citep[TESS,][]{Ricker2015} can find Earth-sized planets mainly around red dwarfs, which also host more small planets on short orbits than Sun-like stars do \citep{Dressing2015}. Their spots and flares, however, change the brightness by much more than a transit, on time scales that come close to it.
+
+The usual answer is to flatten the light curve first and to search afterwards with a box \citep{Kovacs2002}. Flattening removes part of the transit when the star varies quickly. \citet{Garcia2024} avoid this with \textsc{nuance}, which computes the likelihood of a transit together with a Gaussian process for the star. Neural networks have been used to detect single transits without flattening on simulated PLATO light curves \citep{Vivien2025}. I found no network trained on real TESS light curves of red dwarfs whose output is a likelihood that can be added up over years of data, nor a comparison of such a network with a Gaussian process on the same stars.
+
+This paper describes such a network (Section~\ref{sec:method}), measures what it finds on simulated planets (Section~\ref{sec:test}), applies it to 57,276 stars (Section~\ref{sec:search}), and tries to rule out the nine signals that nobody seemed to have reported (Section~\ref{sec:vetting}).
+
+\section{Data}
+
+The sample is every star with 2-minute light curves from the TESS Science Processing Operations Center \citep{Jenkins2016} in sectors 1 to 109, and with a temperature of 2300 to 3950~K, a radius of 0.08 to 0.68~$R_\odot$, $\log g>4.3$ when known, and a TESS magnitude brighter than 14 in the TESS Input Catalog \citep{Stassun2019}. This gives 57,276 stars and 178,750 light curves. I average the PDCSAP flux to 10 minutes and keep the mean, lowest and highest brightness of each bin, the sky background, the position of the star, the pointing correction and the fraction of good data. Nothing is flattened.
+
+\section{Method}\label{sec:method}
+
+\subsection{A learned transit likelihood}
+
+For a transit of depth $x$, centered at time $t$ and lasting $D$, the log-likelihood relative to no transit is close to a parabola,
+\begin{equation}
+\ln L(x)=a(t,D)\,x-\tfrac12\,b(t,D)\,x^2 .
+\end{equation}
+A matched filter computes $a$ and $b$ from a flattened light curve and a noise level. Here a network computes them from the light curve as it is. It is a one-dimensional U-Net with gated convolutions and four transformer layers at its lowest resolution, with 3.8 million parameters and six durations between 40 minutes and 4.5 hours.
+
+The training set is the real light curves themselves. At every step, 16 limb-darkened transits are multiplied into each light curve at random times, with random durations, impact parameters and depths. The depth follows a half-normal law scaled to the noise, and the loss is minus the logarithm of the posterior probability of the true depth under equation~(1). A perfect network would therefore return the true likelihood of the depth given everything it sees, spots and flares included.
+
+The stars are split in two halves by the parity of their TIC number. One network is trained on each half for 60 minutes on one A10 GPU, and each star is only ever searched by the network that has not seen it.
+
+\subsection{Period search}
+
+The terms $a$ and $b$ of all the transits of a planet add up, so that its best depth is $A/B$ and its signal-to-noise ratio $A/\sqrt{B}$, with $A=\sum a$ and $B=\sum b$. The search covers periods from 0.5 to 30 days at the resolution of the whole time span. The score of a signal is its signal-to-noise ratio divided by the scatter of the same quantity at the other phases of its period, never below one. Spots that return at every rotation raise this scatter, and a planet does not.
+
+Two classical methods go through the same code: a matched filter after a running median, and a Gaussian process with a granulation and a rotation term \citep{ForemanMackey2017}, whose transit likelihood is computed jointly as in \textsc{nuance}. The second is my own implementation, not the published package.
+
+\section{Test on simulated planets}\label{sec:test}
+
+I drew 3000 stars with 2 to 12 sectors and gave each one a planet with a period of 0.6 to 25 days and a radius of 0.7 to 4~$R_\oplus$, both uniform in logarithm, using \textsc{batman} \citep{Kreidberg2015}, which is not the transit profile of the training. A planet counts as found if one of the five best peaks lies above the threshold and matches its period within 0.5\% (or half or twice the period) and one of its dates within half a transit. The threshold of each method is the score that 5\% of the same stars exceed without a simulated planet. Stars where NASA's pipeline reports an official candidate or a suspected eclipsing binary at that period are left out of this control sample. The method, the test and the main number were fixed before the test, after a pilot on 400 other stars.
+
+The network finds 46.8\% of the planets, the Gaussian process 41.0\% and the running median 32.7\% (Figure~\ref{fig:recovery}). The lead over the Gaussian process is 5.8 points, with a 95\% interval of 4.7 to 6.8 from a bootstrap over stars. It is largest for the third of the stars that vary most, 40.5\% against 33.3\%. Three facts limit this result. At a 1\% false alarm rate the network finds 32.4\% and the Gaussian process 30.8\%, and the interval of the difference includes zero. If the stars with known signals stay in the control sample, the Gaussian process is slightly ahead at 1\%, also within the noise. And on the 272 official candidates of the sample with at least three transits, the two methods both find 257.
+
+The planets were added after NASA's own processing. What that processing removes is therefore not counted.
+
+\begin{figure}
+\centering
+\includegraphics[width=\columnwidth]{../docs/recovery.png}
+\caption{Share of 3000 simulated planets that each method finds at a 5\% false alarm rate, by planet radius.\label{fig:recovery}}
+\end{figure}
+
+\section{Search of 57,276 stars}\label{sec:search}
+
+The blind search keeps signals with at least three transits and a score above 7.1. This limit is lower than the 11.6 that the plan foresaw, and it was set after the test, so I count on the checks below rather than on the score. Automatic tests on odd and even transits, second dips, depth from sector to sector, rotation and dates shared by many stars leave 533 of 1818 signals. A comparison of the pixels leaves 350, most of them official candidates.
+
+To count false alarms, I cut the light curve of every star in half-day blocks, shuffled the blocks inside each sector, and ran the same search and the same tests. Real dips, flares and glitches stay, but nothing can repeat at a fixed period except by chance. Among the signals that are on no list, 69 real ones pass, against 8 in the shuffled data. After a look at each light curve and a first comparison with unseen data, 22 signals on no official list were left. By 25 December 2026 others had already reported 13 of them, on Zenodo, arXiv, GitHub or ExoFOP. The other nine are the subject of the next section.
+
+\section{Trying to rule out nine signals}\label{sec:vetting}
+
+\subsection{Checks fixed in advance}
+
+I wrote eleven checks and their limits in a protocol, and committed it to the code repository before running any of them on the nine signals. A signal is \emph{rejected} if it fails one check, \emph{unproven} if it fails none but cannot be seen in data that the search never read, and a \emph{survivor} otherwise.
+
+\begin{enumerate}
+\item \textit{Already reported.} The same star and period in a public source.
+\item \textit{Mix of other signals.} For two stars with other published signals, the transits of those are masked.
+\item \textit{Unseen data.} Sectors without 2-minute data were never read by the search. I measure the star in the full-frame images \citep{Brasseur2019} with my own photometry and test the predicted dates against 2000 wrong phases (the protocol said 1000).
+\item \textit{Raw brightness.} The dip must be there before NASA's correction of instrument effects.
+\item \textit{Which star.} The dip is fitted to the difference images of all sectors, on the target and on each star of Gaia DR3 \citep{Gaia2023} bright enough to cause it, with the measured TESS pixel response \citep{Bell2022}. The noise comes from the same fit at wrong phases.
+\item \textit{Transit by transit.} No transit may carry most of the signal, the depths must agree with each other, and the two halves of the data must agree.
+\item \textit{Instrument.} The signal must survive without the transits close to gaps, thruster firings or background jumps.
+\item \textit{Two stars.} Odd and even transits must agree within $3\sigma$ and no second dip may exceed $4\sigma$.
+\item \textit{Background star.} Photographic plates from 1951 to 2000 show the place where a fast-moving star is today before it got there.
+\item \textit{Chance.} The network's output for the star is cut in half-day blocks, shuffled 1000 times and searched again. At most 1\% of the shuffles may reach the score of the signal.
+\item \textit{Odds.} The false positive probability of \textsc{triceratops} \citep{Giacalone2021} must stay below 0.5 and the probability of a neighbor below 0.1.
+\end{enumerate}
+
+One more change was made after first results on the nine had been seen: the photometry of check 3 was replaced, because it lost known planets. The new version was judged on the known planets, and its limits did not move.
+
+\subsection{Do the checks work?}
+
+The same code ran on 24 known planets that the search finds with scores close to those of the nine, and on 12 of its signals that follow-up observers have marked as false positives (Table~\ref{tab:controls}). \ControlSentence{} The false positive that passes is NGTS~J0930$-$18, a star of 85 Jupiter masses with the size of a giant planet. No light curve can tell the two apart, but such an object is about five times larger than the companions discussed here.
+
+\begin{deluxetable}{lcc}
+\tablecaption{Controls that fail each check\label{tab:controls}}
+\tablehead{\colhead{Check} & \colhead{Known planets} & \colhead{False positives}}
+\startdata
+\input{controls}
+\enddata
+\tablecomments{Checks 2, 9 and 10 were not run on the controls.}
+\end{deluxetable}
+
+\subsection{Outcome}
+
+\begin{figure*}
+\centering
+\includegraphics[width=0.92\textwidth]{../results/ruleout/transits.png}
+\caption{The nine signals folded at their period. Gray: 2-minute data that the search read. Blue: full-frame data that it never read, with error bars scaled to the scatter outside the transit. The curve is the fitted planet, smoothed to 10 minutes. The period and date used here come from both sets, while the test of check 3 uses the dates of the 2-minute data alone.\label{fig:transits}}
+\end{figure*}
+
+Table~\ref{tab:checks} gives the result of every check and Figure~\ref{fig:transits} the folded light curves.
+
+\begin{deluxetable*}{lcccccccccccccccccccl}
+\tabletypesize{\scriptsize}
+\tablecaption{The checks on the nine signals\label{tab:checks}}
+\tablehead{\colhead{TIC} & \colhead{Score} & \colhead{Unseen S/N} & \colhead{$p$} & \colhead{Star} & \colhead{2nd dip} & \colhead{$M_{\max}$} & \colhead{Shuffles} & \colhead{FPP} & \colhead{NFPP} & \colhead{2} & \colhead{3} & \colhead{4} & \colhead{5} & \colhead{6} & \colhead{7} & \colhead{8} & \colhead{9} & \colhead{10} & \colhead{11} & \colhead{Verdict}}
+\startdata
+\input{checks}
+\enddata
+\tablecomments{Unseen S/N: signal-to-noise ratio in sectors that the search never read, with the expected value in parentheses; $p$: share of wrong phases that do as well. Star: by how many $\sigma$ the least excluded neighbor is disfavored. 2nd dip: strongest second dip in $\sigma$. $M_{\max}$: heaviest companion in Jupiter masses allowed by the scatter of Gaia's radial velocities, for stars bright enough. Shuffles: how many of 1000 shuffled versions reach the score. FPP and NFPP: false positive probabilities, with every neighbor kept. Columns 2 to 11: outcome of each check (? undecided, -- not possible). The last \Nothers{} signals had been reported by others.}
+\end{deluxetable*}
+
+\OutcomeText{}
+
+\begin{deluxetable*}{lccccccccccl}
+\tabletypesize{\scriptsize}
+\tablecaption{Signals that no other source reports as candidates\label{tab:candidates}}
+\tablehead{\colhead{TIC} & \colhead{$T$} & \colhead{Distance} & \colhead{$R_\star$} & \colhead{$T_{\rm eff}$} & \colhead{Period} & \colhead{Transit} & \colhead{Depth} & \colhead{$R_p$} & \colhead{Insolation} & \colhead{Verdict} \\ \colhead{} & \colhead{(mag)} & \colhead{(pc)} & \colhead{($R_\odot$)} & \colhead{(K)} & \colhead{(days)} & \colhead{(BJD$-$2457000)} & \colhead{(ppm)} & \colhead{($R_\oplus$)} & \colhead{(Earth)} & \colhead{}}
+\startdata
+\input{candidates}
+\enddata
+\tablecomments{Digits in parentheses are the error on the last digits. Radii include 5\% for the radius of the star.}
+\end{deluxetable*}
+
+\section{What this does not show}
+
+A survivor is a signal that these checks failed to kill. It is not a confirmed planet, for four reasons. The odds of check 11 rest on assumed populations of planets and binaries. No spectrum and no sharp image was taken for this work, so a faint companion closer than about one arcsecond remains possible. The nine signals were selected from 57,276 stars at scores where chance also produces signals, and the first comparison with unseen data helped to select six of them; for these six, check 3 is therefore not fully independent. And the search for earlier reports covers papers, ExoFOP, Zenodo and public code repositories that I could read by 25 December 2026, not private lists.
+
+\section{Conclusion}
+
+A network that reads raw light curves finds more simulated planets around red dwarfs than flattening does, and somewhat more than a Gaussian process at the false alarm rate that I fixed in advance. \ConclusionText{}
+
+\section*{Data and code}
+
+The code, the trained networks, the protocol written before the checks and the tables behind every number are in the repository \texttt{red-dwarf-planet-finder} [to be made public with the paper]. The light curves and pixels are public at the Mikulski Archive for Space Telescopes.
+
+\section*{Use of artificial intelligence}
+
+The code, the analysis and the first draft of this text were written by Claude (Anthropic) at the request of the author, who is responsible for the content.
+
+\begin{acknowledgments}
+This paper uses data collected by the TESS mission, obtained from MAST at the Space Telescope Science Institute, data of the Gaia mission of the European Space Agency, the Digitized Sky Survey, and the Exoplanet Follow-up Observation Program website, operated by the California Institute of Technology under contract with NASA.
+\end{acknowledgments}
+
+\software{astropy, batman \citep{Kreidberg2015}, matplotlib, numba, numpy, pandas, PyTorch, scipy, TESS\_PRF \citep{Bell2022}, triceratops \citep{Giacalone2021}}
+
+\begin{thebibliography}{}
+\bibitem[Bell \& Higgins(2022)]{Bell2022} Bell, K.~J., \& Higgins, M.~E. 2022, TESS\_PRF: Display the TESS pixel response function, Astrophysics Source Code Library, ascl:2207.008
+\bibitem[Brasseur et al.(2019)]{Brasseur2019} Brasseur, C.~E., Phillip, C., Fleming, S.~W., Mullally, S.~E., \& White, R.~L. 2019, Astrocut: Tools for creating cutouts of TESS images, Astrophysics Source Code Library, ascl:1905.007
+\bibitem[Dressing \& Charbonneau(2015)]{Dressing2015} Dressing, C.~D., \& Charbonneau, D. 2015, ApJ, 807, 45
+\bibitem[Foreman-Mackey et al.(2017)]{ForemanMackey2017} Foreman-Mackey, D., Agol, E., Ambikasaran, S., \& Angus, R. 2017, AJ, 154, 220
+\bibitem[Gaia Collaboration et al.(2023)]{Gaia2023} Gaia Collaboration, Vallenari, A., Brown, A.~G.~A., et al. 2023, A\&A, 674, A1
+\bibitem[Garcia et al.(2024)]{Garcia2024} Garcia, L.~J., Foreman-Mackey, D., Murray, C.~A., et al. 2024, AJ, 167, 284
+\bibitem[Giacalone et al.(2021)]{Giacalone2021} Giacalone, S., Dressing, C.~D., Jensen, E.~L.~N., et al. 2021, AJ, 161, 24
+\bibitem[Jenkins et al.(2016)]{Jenkins2016} Jenkins, J.~M., Twicken, J.~D., McCauliff, S., et al. 2016, Proc. SPIE, 9913, 99133E
+\bibitem[Kov{\'a}cs et al.(2002)]{Kovacs2002} Kov{\'a}cs, G., Zucker, S., \& Mazeh, T. 2002, A\&A, 391, 369
+\bibitem[Kreidberg(2015)]{Kreidberg2015} Kreidberg, L. 2015, PASP, 127, 1161
+\bibitem[Ricker et al.(2015)]{Ricker2015} Ricker, G.~R., Winn, J.~N., Vanderspek, R., et al. 2015, JATIS, 1, 014003
+\bibitem[Stassun et al.(2019)]{Stassun2019} Stassun, K.~G., Oelkers, R.~J., Paegert, M., et al. 2019, AJ, 158, 138
+\bibitem[Vivien et al.(2025)]{Vivien2025} Vivien, H.~G., Deleuil, M., Jannsen, N., et al. 2025, A\&A, 694, A293
+\end{thebibliography}
+
+\end{document}
