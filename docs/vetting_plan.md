@@ -36,3 +36,12 @@ The controls go through the same code with the same settings. They say how often
 - **Survivor:** fails none and passes check 3.
 
 Only a survivor that nobody has posted is prepared for ExoFOP as ours, and nothing is sent without approval. For a signal that others posted first, the credit is theirs.
+
+## Addition: two more checks with new archives
+
+Written on 25 December 2026 at 11:00 UTC, when the Gaia and ZTF archives became reachable. The results of checks 1 to 9 and 11 on the nine signals were known by then, and check 10 was still running. No data of Gaia DR4 or ZTF on these stars had been looked at.
+
+12. **Neighbours that vary.** For every Gaia star that check 5 does not exclude by 3 sigma and that is bright enough to cause the dip, its own brightness measurements (Gaia DR4 epochs, ZTF) are folded on the period of the signal. Fails if the star dims at the predicted dates by more than half of the eclipse it would need, at more than 3 sigma. The star is cleared if the eclipse it would need is excluded by 3 sigma. Otherwise it stays possible.
+13. **Companions of the target in Gaia DR4.** Fails if DR4 gives the target an orbit or an eclipse at the period of the signal or at twice this period, or if its epoch radial velocities follow that period with the speed of a companion above 13 Jupiter masses at more than 4 sigma. A RUWE above 1.4, an acceleration, a double-lined spectrum or a new source within 2 arcseconds is a warning. A steady speed gives the heaviest companion still allowed, at 3 sigma.
+
+Check 13 is also run on the controls. Both checks can only reject: passing them does not turn an unproven signal into a survivor.
