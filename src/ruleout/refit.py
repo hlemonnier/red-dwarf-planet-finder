@@ -1,20 +1,45 @@
 """Period, date and size from the 2-minute data plus the unseen sectors measured by photometry.py"""
 
-import paths  # noqa: F401, sets the import path
-import timing, unseen, fit, confirm, search_star, vet_all, numpy as np, pandas as pd, concurrent.futures as cf
-import builtins
+import concurrent.futures as cf
+import os
 
-vet_all.data = search_star.download  # the star's light curves from the public bucket
-vet_all.clock = search_star.CLOCK.get
-fit.range = lambda *a: builtins.range(1, 130) if a == (1, 99) else builtins.range(*a)
+import paths  # sets the import path
+import numpy as np, pandas as pd
+from astropy import units as u
+from astropy.coordinates import SkyCoord, get_body_barycentric
+from astropy.io import fits
+from astropy.time import Time
+
+import fit, fold, timing, unseen
+
 NINE = timing.s[timing.s.kind == "nine"]
 
 
+def late(f):
+    """days to add to the times of a full-frame cutout: they are corrected for the travel of light towards the middle of the
+    detector, up to 0.8 minutes wrong for the star"""
+    h = fits.open(f)
+    d, star = h[1].data, SkyCoord(h[0].header["RA_OBJ"], h[0].header["DEC_OBJ"], unit="deg")
+    k = np.where(np.isfinite(d["TIME"]) & (d["TIME"] > 0))[0][::50]
+    t, used = d["TIME"][k].astype(float), d["TIMECORR"][k].astype(float)
+    time = Time(t - used + 2457000, format="jd", scale="tdb")
+    earth = get_body_barycentric("earth", time).xyz.to(u.au).value
+    return t, star.cartesian.xyz.value @ earth * 499.004784 / 86400 - used
+
+
+def new(x):
+    """the light curves that photometry.py made of the unseen sectors: time, brightness, exposure"""
+    o = []
+    for r in unseen.load(x, True):
+        t, f = r["time"].astype(float), f"{paths.WORK}cut/{x.tic}_{r['sector']}.fits"
+        if os.path.exists(f):
+            t = t + np.interp(t, *late(f))
+        o.append((t, r["flux"].astype(float), max(fold.DT, float(r["dt"]))))
+    return o
+
+
 def one(x):
-    U = {r["sector"]: r for r in unseen.load(x, True)}
-    confirm.get = lambda tic, k: (0, U[k], 0) if k in U else None
-    confirm.matched = lambda r, _, P, ep, D: (r["T"][0], np.nan_to_num(r["A"]), np.nan_to_num(r["B"]))
-    return fit.one((int(x.tic), float(x.P), float(x.ep), int(x.d), timing.K.get(x.tic, set()), bool(U)))
+    return fit.one((int(x.tic), float(x.P), float(x.ep), int(x.d), new(x)))
 
 
 def parameters(r):
@@ -71,6 +96,6 @@ if __name__ == "__main__":
     with cf.ProcessPoolExecutor(3) as ex:
         r = pd.DataFrame(list(ex.map(one, [a for _, a in NINE.iterrows()])))
     r.to_parquet(timing.H + "out/refit.parquet")
-    parameters(r.set_index("tic")).to_csv(paths.RESULTS + "parameters.csv", index=False, float_format="%.10g")
+    parameters(r.set_index("tic")).to_csv(paths.RESULTS + "parameters.csv", index=False, float_format="%.12g")
     pd.set_option("display.width", 250, "display.max_columns", 60)
     print(r.round(6).T.to_string())

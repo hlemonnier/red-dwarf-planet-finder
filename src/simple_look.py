@@ -1,6 +1,6 @@
 """Look at one signal with none of this project's methods: NASA's light curves, a running median and a fold.
 
-python src/simple_look.py 155565608 3.903733 3647.5400 look.png    (star, period in days, date of one transit)
+python src/simple_look.py 155565608 3.903728 3346.9483 look.png    (star, period in days, date of one transit)
 """
 
 import concurrent.futures as cf
