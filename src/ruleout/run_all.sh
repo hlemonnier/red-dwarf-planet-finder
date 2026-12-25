@@ -24,6 +24,8 @@ python $c/shuffle.py 1000 "$nine"
 python $c/odds.py prepare nine,planet,impostor
 for t in $all; do "${TRICERATOPS_PYTHON:-python}" $c/odds.py run "$t" 100000 5; done
 python $c/refit.py
+python $c/date_test.py known
+OMP_NUM_THREADS=1 python $c/date_test.py simulated
 python $c/archives.py
 python $c/completeness.py
 "${TRICERATOPS_PYTHON:-python}" $c/hidden.py

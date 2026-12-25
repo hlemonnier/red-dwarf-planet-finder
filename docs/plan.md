@@ -71,5 +71,19 @@ An audit of the code found places where it does not do what this plan says. The 
   nothing for them.
 - The dates of the 2-minute data were taken from an even grid, off by up to 4 minutes at the end of a sector. The final sizes and
   dates now use the true times. With them, check 3 of `vetting_plan.md` gives the same outcome for the nine signals and all controls.
+- The first published dates came from the network's output on 10-minute averages, in steps of 5 minutes, and their errors were too
+  small. A fit made without this code showed it: the date of TIC 155565608 was 6 minutes late, for an error given as 2.5. The dates
+  of all 22 signals are now measured by `src/ephemeris.py` on the exact times of each exposure, and `src/ruleout/date_test.py` tests
+  it. At the published dates, the old and new values differ by 0.1 to 10 minutes in eight of the nine signals, and by
+  37 minutes (error 20) in TIC 92350382. The times of the full-frame cutouts were also corrected, by up to
+  0.8 minutes. Sizes, checks 11 and 12 and the odds with Gaia DR4 were computed again with the new dates, and check 6 was
+  repeated. Checks 6 and 12 give the same outcomes. In check 11, TIC 239585318 goes from pass to fail (a neighbour makes the dip with a
+  probability of 0.16, for a limit of 0.1). Among the controls, the planet TIC 219875976 goes from fail to pass, and the false positives
+  TIC 176772671, 267561446 and 44745077 from pass to fail. The checks now reject 2 of 24 planets and 12 of 12 false positives, instead of
+  3 and 11.
+- Measured with the photometry of check 3 instead of the data of check 6, the seven transits of TIC 96202086 differ in depth more than
+  chance allows (p = 0.006), with the old and the new dates.
+- `src/lc.py` keeps 29.2 days of each file, but sectors 97 and 98 last about twice as long. The second half of 2,183 light curves, on
+  2,016 stars, was not searched.
 - The Gaussian process stops one of its sums at the first zero crossing instead of the end of the tail, which adds a few hundredths
   of a sigma of noise to that method.
