@@ -28,7 +28,7 @@ def load(fold):
 def train(fold, minutes, tag, over={}):
     import torch, numpy as np, time, net, classic, json, math, os
 
-    c = dict(bs=64, K=10, lr=1.2e-3, cmax=12.0, tl=4, H=24, ch=(48, 64, 96, 128, 192), wd=0.01)
+    c = dict(bs=64, K=10, lr=1.2e-3, tl=4, H=24, ch=(48, 64, 96, 128, 192), wd=0.01)
     c.update(over)
     t0 = time.time()
     dv = "cuda"

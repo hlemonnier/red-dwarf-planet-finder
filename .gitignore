@@ -7,3 +7,10 @@ data/cat/
 *.npy
 *.log
 !docs/*.log
+data/ruleout/
+paper/*.aux
+paper/*.bbl
+paper/*.blg
+paper/*.fdb_latexmk
+paper/*.fls
+paper/*.out

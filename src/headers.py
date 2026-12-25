@@ -11,7 +11,9 @@ d = (
 d = d[d.tic % n == i].reset_index(drop=True)
 W = ["RA_OBJ", "DEC_OBJ", "PMRA", "PMDEC", "TESSMAG", "TEFF", "LOGG", "MH", "RADIUS"]
 rx = re.compile(rb"(%s)\s*=\s*([-+0-9.Ee]+)" % "|".join(W).encode())
-ctx = ssl.create_default_context(cafile=os.path.expanduser("~/.ccr/ca-bundle.crt"))
+ctx = ssl.create_default_context(
+    cafile=os.environ.get("SSL_CERT_FILE")
+)  # behind a proxy, name its certificates there
 
 
 async def main():

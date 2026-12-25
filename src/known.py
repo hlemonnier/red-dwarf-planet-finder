@@ -1,6 +1,7 @@
-"""Test 2: official candidates (TOI) around the stars of the sample. usage: known.py files..."""
+"""Test 2: official candidates (TOI) around the stars of the sample. usage: known.py data/toi_net.parquet data/toi_classic.parquet"""
 
 import sys, numpy as np, pandas as pd
+import score
 
 T = pd.read_parquet("data/tce.parquet")
 d = pd.concat([pd.read_parquet(f) for f in sys.argv[1:]])
@@ -24,5 +25,5 @@ r = pd.DataFrame(r).fillna(0)
 r.to_parquet("data/known.parquet")
 print(len(r), "candidates,", r.tic.nunique(), "stars")
 if __name__ == "__main__":
-    for m in [c for c in ("med", "gp", "net") if c in r]:
-        print(m, "any peak", (r[m] > 0).sum(), {t: int((r[m] > t).sum()) for t in (6, 6.5, 7, 8, 9, 10)})
+    for m, t in score.limits().items():
+        print(m, "any peak", (r[m] > 0).sum(), f"above its limit of {t:.2f}", (r[m] > t).sum())

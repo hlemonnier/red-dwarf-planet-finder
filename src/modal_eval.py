@@ -107,7 +107,7 @@ def main(
     seed: int = 1,
     per: int = 10,
     minsec: int = 2,
-    out: str = "data/eval_pilot.parquet",
+    out: str = "data/eval_new.parquet",
 ):
     import pandas as pd, numpy as np
 

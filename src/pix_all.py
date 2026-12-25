@@ -47,7 +47,7 @@ def one(a):
             pix_best_depth=D[j],
             pix_depth=D[0],
             pix_free=chi[0] - sum(z["chi_free"] for _, z in R),
-            contam=float(10 ** (-0.4 * (T[1:] - T[0]))[st.sep.values[1:] < 42].sum()),
+            contam=float((10 ** (-0.4 * (T[1:] - T[0])))[st.sep.values[1:] < 42].sum()),
             nstar=len(st),
         )
     except Exception:

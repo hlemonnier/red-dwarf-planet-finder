@@ -24,6 +24,12 @@ def model(t, P, rp, b, M, R, rho=1.0):
     return batman.TransitModel(p, t, supersample_factor=5, exp_time=DT).light_curve(p) - 1
 
 
+def even(x, clock, t0):
+    """evidence of each sector moved from its true times to the even grid that fold.exact assumes (they differ by up to 4 minutes)"""
+    i = np.arange(x.shape[1]) * DT
+    return np.stack([np.interp(s + i, c, v) for v, c, s in zip(x, clock, t0)])
+
+
 def one(a):
     tic, P, ep, d, seen, use = a
     o = dict(tic=tic, P0=P)
@@ -36,7 +42,8 @@ def one(a):
         D = fold.DUR[d] * DT
         tr = t0.min()
         A, B = pl.clean(*pl.ab_net(vet_all.model("final", int(tic % 2)), F, X), F)
-        A, B = A[:, d].astype(float), B[:, d].astype(float)
+        C = vet_all.clock(tic)
+        A, B = (even(x[:, d].astype(float), C, t0) for x in (A, B))
         Q = []
         if use:
             for q in (confirm.get(tic, k) for k in range(1, 99) if k not in seen):
@@ -78,7 +85,7 @@ def one(a):
         sp = np.sqrt((W.sum(1) * (ps - pm) ** 2).sum())
         se = np.sqrt((W.sum(0) * (es - em) ** 2).sum())
         P1, E1 = ps[i], c0 + es[j]
-        t, y, w, k = sheet.folded(F, t0, P1, E1, D)
+        t, y, w, k = sheet.folded(F, t0, P1, E1, D, C)
         g = np.abs(t) < 3 * D
         t, y, w = t[g], y[g], w[g]
         e = np.arange(-3 * D, 3 * D + 1e-9, DT if len(F) < 8 and P1 > 8 else DT / 2)

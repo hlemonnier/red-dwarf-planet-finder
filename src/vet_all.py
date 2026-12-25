@@ -1,4 +1,6 @@
-"""Automatic vetting of every signal of the blind search above a threshold. usage: vet_all.py peaks.parquet threshold model_tag out.parquet [toi]"""
+"""Automatic vetting of every signal of the blind search above a threshold. usage: vet_all.py peaks.parquet threshold model_tag out.parquet [gp] [scr] [all]
+gp: also measure the signal with the Gaussian process; scr: the light curves are shuffled as in scramble.py; all: every peak of a
+star, not only the first."""
 
 import sys, warnings, numpy as np, pandas as pd, concurrent.futures as cf, traceback
 
@@ -27,6 +29,14 @@ def data(tic):
         M.t0.values[i].astype(float),
         M.sector.values[i],
     )
+
+
+def clock(tic):
+    """true time of every bin: the grid counts the cadences of the satellite, which moves towards the star or away from it"""
+    M, g = _c[int(tic % 2)][:2]
+    m = M.iloc[np.sort(g[tic])]
+    i = np.arange(4200)
+    return np.stack([a + b * i + c * i**2 + d * i**3 for a, b, c, d in zip(m.t0, m.c1, m.c2, m.c3)])
 
 
 def model(tag, fd):

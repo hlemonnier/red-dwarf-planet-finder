@@ -59,3 +59,17 @@ A survivor is called a candidate, never a planet. Zero survivors is a valid resu
   helped every method (at 5% false alarms: network 42 to 46%, Gaussian process 36 to 42%, median 23 to 33%).
   A version using both signs gave 39, 43 and 35%. The positive side was kept for all because it is the best for the network
   and changes the Gaussian process by one point. The search code is frozen from here (sha256 in frozen_sha256.txt).
+
+## Notes, written after the results (2026-12-25)
+An audit of the code found places where it does not do what this plan says. The plan above is left as it was.
+- The checksums are in `docs/frozen/SHA256SUMS`, not in frozen_sha256.txt.
+- The final test accepts a transit date within a full duration, not half of one. With half, the network finds 46.7% and not 46.8%.
+- The search steps its trial periods too coarsely above about 3 days (the step misses a factor 1/P), most of all above 10 days.
+  `src/fine_grid.py` repeats the test with closer periods on 500 of the 3,000 stars. Above 10 days the network goes from 27.5% to 31.2%
+  and the Gaussian process from 21.7% to 27.5%; over all periods, from 45.4% to 46.0% and from 39.8% to 39.2%.
+- The blind search measured the star position during transit, the sky background and dates shared by several stars, but rejected
+  nothing for them.
+- The dates of the 2-minute data were taken from an even grid, off by up to 4 minutes at the end of a sector. The final sizes and
+  dates now use the true times. With them, check 3 of `vetting_plan.md` gives the same outcome for the nine signals and all controls.
+- The Gaussian process stops one of its sums at the first zero crossing instead of the end of the tail, which adds a few hundredths
+  of a sigma of noise to that method.

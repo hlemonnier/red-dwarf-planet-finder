@@ -66,6 +66,8 @@ def work(ks):
             except Exception as e:
                 print(k, repr(e))
                 break
+        else:
+            print("not downloaded", k)
     return o
 
 

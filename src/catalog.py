@@ -1,5 +1,7 @@
 """Cross-match with the official lists: TESS candidates (TOI), community candidates (CTOI), confirmed planets, eclipsing binaries.
-The period may be the listed one, or half, twice, a third or three times it. Stars within 2 arcmin are searched as well."""
+The period may be the listed one, or half, twice, a third or three times it. Stars within 2 arcmin are searched as well.
+Writes data/match.parquet for the signals of data/tiers.parquet. The lists go in data/cat/: toi.csv and ctoi.csv (ExoFOP),
+ps.csv (NASA Exoplanet Archive) and eb.csv (TESS eclipsing binary catalogue)."""
 
 import numpy as np, pandas as pd
 
@@ -55,6 +57,8 @@ def load(d="data/cat/"):
             tic=p.tic,
             name=p.pl_name,
             P=p.pl_orbper,
+            ra=p["ra"] if "ra" in p else np.nan,
+            dec=p["dec"] if "dec" in p else np.nan,
             disp="confirmed",
             src=p.disc_facility,
             date=p.disc_year,
@@ -106,3 +110,11 @@ def match(v, x=None):
             )
         )
     return pd.DataFrame(o)
+
+
+if __name__ == "__main__":
+    m = match(pd.read_parquet("data/tiers.parquet"))
+    print(
+        len(m), "signals,", (m.listed != "").sum(), "listed,", (m.near != "").sum(), "listed on a neighbour"
+    )
+    m.to_parquet("data/match.parquet")

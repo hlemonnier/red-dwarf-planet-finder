@@ -15,6 +15,12 @@ PUBLISHED = {
     88756273: 'tess-transit-hunter site, "weak lead" (2026)',
     61710094: "Zenodo 23858324 (Nov 2026); ExoFOP (Dec 2026)",
     322705950: "ExoFOP (Dec 2026)",
+    # found while vetting the nine signals
+    257433294: "GitHub eumemic/exoplanets (Oct 2026)",
+    239585318: "GitHub eumemic/exoplanets (Oct 2026)",
+    257484286: "GitHub eumemic/exoplanets (Oct 2026)",
+    198412174: "GitHub Aidenn8/tess-planet-search (Oct 2026)",
+    309155144: "GitHub colindm/exofinder (Dec 2026)",
 }
 TWO = {
     96202086: "Zenodo 25245283 (Nov 2026)"
@@ -25,6 +31,10 @@ STATUS = [
     "in NASA search results, not an official candidate",
     "reported by others",
 ]
+
+
+# detected by others and set aside, so not reported as a candidate
+SET_ASIDE = {220473814: "GitHub eumemic/exoplanets, set aside (Oct 2026)"}
 
 
 def table():
@@ -41,7 +51,7 @@ def table():
             {
                 "tic": x.tic,
                 "status": STATUS[k],
-                "reported_in": ref,
+                "reported_in": ref or SET_ASIDE.get(x.tic, ""),
                 "period_d": round(q.P, 6),
                 "period_err_d": round(q.P_err, 6),
                 "transit_BJD": round(q["T0"] + 2457000, 4),

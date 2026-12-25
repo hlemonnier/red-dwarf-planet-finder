@@ -8,6 +8,9 @@ import fold, lc, pipeline as pl
 BUCKET = "https://stpubdata.s3.us-east-1.amazonaws.com/"
 
 
+CLOCK = {}  # star -> true time of every bin, filled by download()
+
+
 def download(tic):
     """10-minute light curves of the star: brightness (sectors, 3, bins), other channels (sectors, 5, bins), start times, sectors"""
     d = pd.read_parquet("data/todo.parquet")
@@ -22,6 +25,7 @@ def download(tic):
 
     with cf.ThreadPoolExecutor(8) as ex:
         r = [(s, g) for s, g in zip(d.sector, ex.map(one, d.key)) if g is not None]
+    CLOCK[tic] = np.array([np.polyval(m["cf"], np.arange(lc.NB)) for _, (_, m) in r])
     f, x = zip(*(lc.split(g) for _, (g, _) in r))
     # stored as in the training set: half precision
     return (
