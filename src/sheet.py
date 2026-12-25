@@ -1,6 +1,6 @@
 """One page per signal: raw light curve, folded data, depth by sector, odd and even transits, pixels."""
 
-import sys, numpy as np, pandas as pd, matplotlib
+import numpy as np, matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -125,7 +125,7 @@ def page(tic, P, ep, d, out, title="", keys=None, maxsec=6):
                 break
             try:
                 r = pixels.difference(k.key, P, ep, D)
-            except Exception as x:
+            except Exception:
                 continue
             if r is None:
                 continue
@@ -138,7 +138,7 @@ def page(tic, P, ep, d, out, title="", keys=None, maxsec=6):
             b = R[int(w.argmax())]
             r = b["r"]
             v = np.nanmax(np.abs(r["diff"]))
-            im = a.imshow(
+            a.imshow(
                 r["diff"],
                 origin="lower",
                 cmap=matplotlib.colors.LinearSegmentedColormap.from_list("d", [OR, "#f1f1f1", BL]),

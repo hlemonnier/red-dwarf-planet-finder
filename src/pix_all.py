@@ -30,7 +30,6 @@ def one(a):
         w = np.array([z["snr"] for _, z in R]) ** 2
         chi = np.sum([z["chi"] for _, z in R], 0)
         j = int(chi.argmin())
-        amp = np.array([z["amp"][0] for _, z in R])
         T = st.Tmag.values.astype(float)
         dep = np.array([z["depth"] for _, z in R])
         D = (dep * w[:, None]).sum(0) / w.sum()

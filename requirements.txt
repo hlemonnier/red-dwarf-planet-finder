@@ -1,5 +1,4 @@
 # versions the results were checked with
-aiohttp==3.14.5
 astropy-healpix==2.0.1
 astropy==8.0.3
 batman-package==2.5.3

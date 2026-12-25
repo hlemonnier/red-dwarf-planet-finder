@@ -49,11 +49,9 @@ def limits(far=0.05):
     return {m: n.quantile(1 - far) for m, (n, _) in o.items()}
 
 
-def rates(o, far, boot=0, seed=0):
+def rates(o, far, boot):
     r = {m: (s > n.quantile(1 - far)).mean() for m, (n, s) in o.items()}
-    if not boot:
-        return r
-    rng = np.random.default_rng(seed)
+    rng = np.random.default_rng(0)
     B = []
     tic = sorted(set.intersection(*[set(s.index) for _, s in o.values()]))
     N = {m: n.reindex(tic).values for m, (n, s) in o.items()}

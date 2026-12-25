@@ -30,9 +30,6 @@ def load(d="data/cat/"):
             ra=deg(t.RA, 1),
             dec=deg(t.Dec, 0),
             disp=t["TFOPWG Disposition"].fillna(""),
-            src=t.Source,
-            date=t["Date TOI Alerted (UTC)"],
-            kind="TOI",
         )
     )
     c = pd.read_csv(d + "ctoi.csv")
@@ -44,10 +41,6 @@ def load(d="data/cat/"):
             ra=deg(c.RA, 1),
             dec=deg(c.Dec, 0),
             disp=c["User Disposition"].fillna(""),
-            src=c["User"] if "User" in c else "",
-            date=c["CTOI lastmod"] if "CTOI lastmod" in c else "",
-            kind="CTOI",
-            note=c["Notes"] if "Notes" in c else "",
         )
     )
     p = pd.read_csv(d + "ps.csv")
@@ -60,9 +53,6 @@ def load(d="data/cat/"):
             ra=p["ra"] if "ra" in p else np.nan,
             dec=p["dec"] if "dec" in p else np.nan,
             disp="confirmed",
-            src=p.disc_facility,
-            date=p.disc_year,
-            kind="planet",
         )
     )
     e = pd.read_csv(d + "eb.csv", comment="#")
@@ -74,8 +64,6 @@ def load(d="data/cat/"):
             ra=pd.to_numeric(e.ra, errors="coerce"),
             dec=pd.to_numeric(e.dec, errors="coerce"),
             disp="eclipsing binary",
-            src="Prsa 2022",
-            kind="EB",
         )
     )
     x = pd.concat([t, c, p, e], ignore_index=True)

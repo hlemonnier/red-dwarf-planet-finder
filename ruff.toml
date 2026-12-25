@@ -1,2 +1,8 @@
 line-length = 110
 extend-exclude = ["docs/frozen"]
+
+[lint]
+select = ["F"]  # unused imports and variables, undefined names
+
+[lint.per-file-ignores]  # frozen before the final test
+"src/{gp,pipeline}.py" = ["F841"]

@@ -77,7 +77,7 @@ def one(a):
                     a_, b_, nt, mx = fold.exact(A[:, j], B[:, j], t0, P, e % P)
                     best = max(best, a_ / np.sqrt(b_) if b_ > 0 else 0)
             r["S_" + n] = best
-        r.update(vet.nasa(T, tic, P, ep, 0))
+        r.update(vet.nasa(T, tic, P))
         return r
     except Exception:
         return dict(tic=tic, P=P, err=traceback.format_exc()[-400:])
