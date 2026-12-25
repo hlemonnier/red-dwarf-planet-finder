@@ -129,6 +129,6 @@ The checks run on an ordinary computer: `src/ruleout/run_all.sh` goes from the d
 
 The whole project cost 9.05 USD on Modal. The checks need the light curves in `data/pack`. The official lists (`data/cat`) are not included: `catalog.py` says which ones it reads. A few joins between the tables of the checks were made by hand and have no script. `modal_eval.py`, which launches the final test, was edited just before the test started, after its checksum was taken, so it is not among the frozen files.
 
-## Who did what, and licence
+## Licence
 
-Claude (Anthropic) wrote the code, ran the analysis and drafted the paper, at the request of Hugo Lemonnier. The code is under the [MIT licence](LICENSE); the paper, figures and tables are under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The light curves, pixels and catalogues belong to the TESS, Kepler, Gaia and ZTF archives.
+The acknowledgments of the paper say how generative AI was used. The code is under the [MIT licence](LICENSE); the paper, figures and tables are under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The light curves, pixels and catalogues belong to the TESS, Kepler, Gaia and ZTF archives.
