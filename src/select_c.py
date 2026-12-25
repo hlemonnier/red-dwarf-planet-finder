@@ -1,6 +1,7 @@
 """Apply the vetting rules to the table of signals. Each rule is named; the first one that fails is the reason given."""
 
 import numpy as np, pandas as pd
+from astropy.coordinates import angular_separation
 
 
 def shared(v):
@@ -16,16 +17,7 @@ def shared(v):
             for j in k:
                 p = min(P[i], P[j])
                 dt = (ep[j] - ep[i] + p / 2) % p - p / 2
-                sep = np.degrees(
-                    np.arccos(
-                        np.clip(
-                            np.sin(de.iloc[i]) * np.sin(de.iloc[j])
-                            + np.cos(de.iloc[i]) * np.cos(de.iloc[j]) * np.cos(ra.iloc[i] - ra.iloc[j]),
-                            -1,
-                            1,
-                        )
-                    )
-                )
+                sep = np.degrees(angular_separation(ra.iloc[i], de.iloc[i], ra.iloc[j], de.iloc[j]))
                 if abs(dt) < 0.03 * max(1, p / 3) and (sep < 1.5):
                     hit = f"{t[j]} at {sep * 3600:.0f} arcsec"
         o.append(hit)
