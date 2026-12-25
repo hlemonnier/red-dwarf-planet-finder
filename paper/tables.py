@@ -44,8 +44,8 @@ for t in V[V.mine].index:
 write("candidates", rows)
 
 mark = {
-    "pass": "yes",
-    "fail": r"\textbf{no}",
+    "pass": "y",
+    "fail": r"\textbf{n}",
     "undecided": "?",
     "no data": "--",
     "not tested": "--",
@@ -58,7 +58,11 @@ for t in V.index:
     p = r"$<0.0005$" if v.unseen_p == 0 else ("--" if np.isnan(v.unseen_p) else f"{v.unseen_p:.2f}")
     s = "--" if np.isnan(v.unseen_snr) else f"{v.unseen_snr:.1f} ({v.unseen_snr_expected:.1f})"
     n = "..." if np.isnan(v.shuffles_as_strong) else f"{v.shuffles_as_strong:.0f}"
-    m = "--" if np.isnan(v.heaviest_companion_jupiters) else f"{v.heaviest_companion_jupiters:.0f}"
+    m = (
+        "--"
+        if np.isnan(v.heaviest_companion_dr4_jupiters)
+        else f"{v.heaviest_companion_dr4_jupiters:.{int(v.heaviest_companion_dr4_jupiters < 10)}f}"
+    )
     rows.append(
         " & ".join(
             [
@@ -78,6 +82,31 @@ for t in V.index:
     )
 write("checks", rows)
 
+H = pd.read_csv("results/ruleout/hidden.csv").set_index("tic")
+rows = []
+for t in V.index:
+    h, v = H.loc[t], V.loc[t]
+    size = np.hypot(h.accel_ra, h.accel_dec)
+    size_err = np.hypot(h.accel_ra * h.accel_ra_err, h.accel_dec * h.accel_dec_err) / size
+    pull = f"${size:.3f}\\pm{size_err:.3f}$"
+    left = 100 * h.star_companions_left
+    rows.append(
+        " & ".join(
+            [
+                str(t),
+                f"{h.transits:.0f}",
+                f"{h.speeds:.0f}" if h.speeds else "--",
+                "yes" if h.image else "--",
+                pull,
+                f"{h.accel_sigma:.1f}",
+                f"{left:.0f}\\%",
+                f"{v.fpp:.2f}",
+                f"{v.fpp_dr4:.3f}",
+            ]
+        )
+    )
+write("hidden", rows)
+
 rows = []
 name = {
     "3 unseen data": "3. Unseen sectors",
@@ -87,6 +116,7 @@ name = {
     "7 instrument": "7. Instrument",
     "8 two stars": "8. Two stars",
     "11 odds": "11. Odds",
+    "13 companion": "13. Companion",
 }
 for c, n in name.items():
     q = [f"{(C[C.kind == k][c] == 'fail').sum()} of {(C.kind == k).sum()}" for k in ("planet", "impostor")]

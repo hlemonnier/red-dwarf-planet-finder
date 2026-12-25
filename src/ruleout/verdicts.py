@@ -8,18 +8,20 @@ OUT = paths.WORK + "out/"
 
 
 def table(kind="nine"):
-    """the nine signals, or a group of controls ("planet", "impostor"), for which checks 2, 9 and 10 were not made"""
+    """the nine signals, or a group of controls ("planet", "impostor"), for which checks 2, 9, 10 and 12 were not made"""
     nine = kind == "nine"
     s = pd.read_parquet(paths.SIGNALS)
     s = s[s.kind == kind]
     read = lambda f: pd.read_parquet(f"{OUT}{f}.parquet")
     index = lambda d: d[d.kind == kind].set_index(["tic", "P"])
     un, raw, tr = index(read(f"unseen_{kind}")), index(read(f"raw_{kind}")), index(read("single_transits"))
+    speeds = pd.read_csv(paths.RESULTS + "speeds.csv").set_index("signal")
     star = pd.read_pickle(f"{OUT}star_{kind}.pkl")
     if nine:
         posted = pd.read_csv(paths.RESULTS + "already_posted.csv").set_index("tic")
         mix, bg, plates = read("mixes").set_index("tic"), read("bg").set_index("tic"), read("plates")
         dip = read("second_dip").query("data != 'as is'").set_index("tic")
+        dims = pd.read_csv(paths.RESULTS + "neighbours.csv")
     rows = []
     for x in s.itertuples():
         tic, key = x.tic, (x.tic, x.P)
@@ -88,6 +90,24 @@ def table(kind="nine"):
                 nfpp_after=np.mean(b["NFPP"]),
             )
             r["11 odds"] = "fail" if r["fpp"] > 0.5 or r["nfpp"] > 0.1 else "pass"
+        f = f"{OUT}odds_gaia_{paths.name(tic, x.P)}.json"
+        if os.path.exists(f):  # with hidden.py, written after the checks: no verdict depends on it
+            (q,) = json.load(open(f))["odds"].values()
+            r.update(fpp_dr4=np.mean(q["FPP"]), fpp_dr4_err=np.std(q["FPP"]), nfpp_dr4=np.mean(q["NFPP"]))
+        if nine:
+            c = dims[dims.tic == tic]["12 neighbours"]
+            # nothing left to test when check 5 excludes every other star
+            r["12 neighbours"] = (
+                "fail" if (c == "fail").any() else "undecided" if (c == "possible").any() else "pass"
+            )
+        v = speeds.loc[paths.name(tic, x.P)]
+        r.update(
+            dr4_ruwe=v.ruwe,
+            speeds=v.speeds,
+            speed_K_sigma=v.K_sigma,
+            heaviest_companion_dr4_jupiters=v.heaviest_jupiters,
+        )
+        r["13 companion"] = v["13 companion"]
         checks = [v for k, v in r.items() if k[0].isdigit()]
         if "fail" in checks:
             r["verdict"] = "rejected"

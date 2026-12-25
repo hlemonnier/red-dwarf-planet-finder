@@ -60,3 +60,50 @@ def test_exofop_file_has_only_our_survivors():
     t = table("verdicts")
     ours = set(t.index[t.verdict == "survivor"]) - claimed
     assert {r["target"] for r in rows} == {f"TIC{i}.01" for i in ours}
+
+
+def test_gaia_checks_follow_the_plan():
+    n, s = table("neighbours"), pd.read_csv(ROOT / "results/ruleout/speeds.csv")
+    cleared = (n["during_transit"] > 0) & (n["eclipse_excluded_sigma"] >= 3)
+    assert (cleared == (n["12 neighbours"] == "cleared")).all()
+    # Gaia lists no orbit at the period of any signal, so only the speeds can fail
+    heavy = (s.K_sigma > 4) & (s.companion_jupiters > 13)
+    assert (heavy == (s["13 companion"] == "fail")).all()
+    assert (s.speeds.lt(8) == (s["13 companion"] == "not tested")).all()
+
+
+@pytest.fixture
+def hidden(monkeypatch):
+    monkeypatch.syspath_prepend(str(ROOT / "src/ruleout"))
+    import hidden
+
+    return hidden
+
+
+def test_companion_follows_kepler(hidden):
+    a, e, n = 2.0, 0.6, 2 * np.pi / 3
+    o = (a, e, np.sqrt(1 - e * e), n, 0.4, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0)  # seen from above
+    t = np.linspace(0, 3, 2001)
+    x, y = np.array([hidden.place(o, u)[:2] for u in t]).T
+    r = np.hypot(x, y)
+    assert r.min() == pytest.approx(a * (1 - e), rel=1e-4)
+    assert r.max() == pytest.approx(a * (1 + e), rel=1e-4)
+    area = x[:-1] * y[1:] - x[1:] * y[:-1]
+    assert area.std() / area.mean() < 1e-3  # equal areas in equal times
+
+
+def test_fit_finds_a_pull_and_only_a_real_one(hidden):
+    rng = np.random.default_rng(1)
+    transit = np.repeat(np.arange(120), 9)
+    t, angle, factor = rng.uniform(-2.6, 2.6, 120), rng.uniform(0, 360, 120), rng.uniform(-0.7, 0.7, 120)
+    d = pd.DataFrame(dict(transit=transit, t=t[transit], angle=angle[transit], factor=factor[transit]))
+    d["colour"], d["e"] = rng.normal(0, 3, len(d)), 0.1
+    straight = hidden.design(d, 0) @ [0.3, -0.2, 40, 100, -200, 0.01]
+    noise = rng.normal(0, 0.11, len(d)) + rng.normal(0, 0.05, 120)[transit]
+    pull = hidden.design(d, 1)[:, 6:] @ [-0.07, 0.01]
+    for signal, low, high in ((0, -1, 14), (pull, 60, np.inf)):
+        d["w"] = straight + noise + signal
+        b, s, bent, _ = hidden.fit(d, 1)
+        gain = hidden.fit(d, 0)[2] - bent
+        assert low < gain < high
+    assert np.abs((b[6:] - [-0.07, 0.01]) / s[6:]).max() < 4

@@ -1,14 +1,52 @@
 # Finding planets around red dwarfs in raw TESS light curves
 
-Red dwarfs are the stars around which TESS can see Earth-sized planets, but their spots and flares hide the transits. Classical searches flatten the star first, then look for dips that repeat. Here a neural network reads the light curve as it was recorded, and says for every moment how deep a transit could be there and how sure it is. These answers are log-likelihoods, so they add up over years of data and the search for a period stays the classical one.
+Red dwarfs are the stars around which TESS can see Earth-sized planets, but their spots and flares hide the transits. Classical searches flatten the star first, then look for dips that repeat. Here a neural network reads the light curve with its spots and flares in place, next to three copies with the slow changes removed, and says for every moment how deep a transit could be there and how sure it is. These answers are log-likelihoods, so they add up over years of data and the search for a period stays the classical one.
 
 **Result.** On 3,000 stars that no method had seen, each with one simulated planet, the network finds 46.8% of the planets at a 5% false alarm rate. A Gaussian process in the manner of [nuance](https://arxiv.org/abs/2402.06835) finds 41.0%, and a running median 32.7%.
 
 ![Planets found, by radius](docs/recovery.png)
 
-The network then searched 57,276 red dwarfs. It leaves 22 strong signals that are on no official list. Others had already reported 11 of them, 2 are in the results of NASA's own search, and 9 were in no source checked by 25 December 2026. **None is a confirmed planet.** All 22 are in [`results/candidates_22.csv`](results/candidates_22.csv).
+The network then searched 57,276 red dwarfs. It leaves 22 strong signals that are on no official list. Others had already reported 11 of them and 2 are in the results of NASA's own search. The other 9 went through thirteen checks meant to rule them out, with limits written before each check was run. Three of them are left as candidates that nobody had posted: TIC 155565608, TIC 34518642 and TIC 220473814. Two more pass but wait for new data, one is rejected, and other people had already posted the last three. **None is a confirmed planet.** All 22 are in [`results/candidates_22.csv`](results/candidates_22.csv).
 
-![The nine signals found in no source checked](docs/candidates.png)
+![The nine signals, folded at their period](results/ruleout/transits.png)
+
+*Grey: data that the search read. Blue: data that it never read. The period and date of each curve come from both.*
+
+## Trying to rule out the nine signals
+
+The checks and their limits are in [`docs/vetting_plan.md`](docs/vetting_plan.md). Every number behind a verdict is in [`results/ruleout/verdicts.csv`](results/ruleout/verdicts.csv).
+
+| Star | Period (days) | Earth radii | Shuffles that do as well, of 1,000 | Chance of a false positive | With Gaia DR4 | Verdict | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| TIC 155565608 | 3.904 | 1.5 | 0 | 33% | 4.0% | survivor | Something pulls on the star, see below |
+| TIC 34518642 | 1.168 | 1.3 | 0 | 11% | 2.0% | survivor | Faint star, no speed measurement possible |
+| TIC 220473814 | 4.879 | 1.1 | 0 | 16% | 1.8% | survivor | A faint star 9 arcseconds away is not excluded |
+| TIC 27305542 | 2.142 | 1.2 | 0 | 11% | 2.3% | unproven | No unseen data yet |
+| TIC 96202086 | 15.795 | 1.2 | 1 | 6% | 5.8% | unproven | One unseen transit, too few to tell |
+| TIC 92350382 | 12.881 | 1.7 | 208 | 10% | 0.9% | rejected | A second dip, and 208 of 1,000 shuffles do as well |
+| TIC 257433294 | 5.345 | 1.7 | 0 | 7% | 1.2% | survivor | Posted in October 2026 by [eumemic](https://github.com/eumemic/exoplanets) and [ahrazzle](https://github.com/ahrazzle/exoplanets) |
+| TIC 239585318 | 1.984 | 1.5 | 0 | 14% | 1.4% | survivor | Posted by eumemic and ahrazzle, and by [AClaybrook](https://github.com/AClaybrook) |
+| TIC 257484286 | 6.195 | 2.1 | 10 | 3% | 0.4% | survivor | Posted by eumemic and ahrazzle; 10 of 1,000 shuffles do as well, exactly at the limit |
+
+- **Survivor:** passes the checks and is seen again in data that the search never read. **Unproven:** passes, but there is no such data, or too little. **Rejected:** fails a check.
+- **The same checks were run on controls.** They reject 11 of 12 known false positives, and 3 of 24 known planets by mistake.
+- **The chance of a false positive** comes from [TRICERATOPS](https://github.com/stevengiacalone/triceratops), which assumes that the dip is real. That is why it is low even for the rejected signal. "With Gaia DR4" uses what Gaia says about companion stars, and leaves out the neighbours that the pixels exclude.
+- **What a survivor still needs:** a spectrum and a sharp image, from a telescope on the ground. No light curve can replace them.
+
+## Something pulls on the star of the best signal
+
+![The curved path of TIC 155565608 and what can cause it](results/ruleout/pull.png)
+
+*Left and centre: how far the star strays from a straight path. Right: planets that explain it, darker is more probable.*
+
+Gaia's data release of December 2026 lists TIC 155565608 among the stars whose path is curved, so something unseen pulls on it. If that is a small star, the planet could belong to it and be larger than it seems. `src/ruleout/hidden.py` compares every possible companion with Gaia's single positions, speeds and sharp image of the star.
+
+- **What pulls is most likely a second, giant planet** of 0.5 to 3.5 Jupiter masses. It is a candidate too: Gaia watched for 5 years, less than its likely orbit.
+- **Gaia excludes 93% of the companion stars that could have been there.** With that, the chance that the signal is not a planet of this star falls from 33% to 4%.
+- **The fit was tested on the controls.** Among 43 stars it finds a curved path for two, the same two as Gaia.
+- This part was written after the checks, so no verdict depends on it.
+
+A draft paper is in [`paper/`](paper/paper.pdf). ExoFOP, the site where astronomers follow up candidates, has only accepted candidates published in a peer-reviewed journal since August 2026. The upload file is ready in [`paper/exofop/`](paper/exofop), and nothing has been sent.
 
 ## Try it on a star
 
@@ -31,12 +69,13 @@ method  rank  score  period_d  transit_btjd  hours  depth_ppm  transits
 - **At a 1% false alarm rate the lead is not proven:** 32.4% against 30.8% for the Gaussian process, 95% interval of the difference −0.9 to +6.1 points. If stars with known signals stay in the control sample, the Gaussian process is slightly ahead, also within chance.
 - **On the 272 known candidates of the sample the two tie:** each finds 257, the running median 243.
 - **The main number changed once.** The plan first compared the methods at 1%. It moved to 5% after the 400-star pilot and before the final test ([`docs/plan.md`](docs/plan.md)).
-- **The threshold of the blind search was lowered after the test,** from 11.6 to 7.1, by leaving out control stars where NASA reports the same signal. The nine unreported candidates score between 7.3 and 8.4, so none passes the planned threshold.
+- **The threshold of the blind search was lowered after the test,** from 11.6 to 7.1, by leaving out control stars where NASA reports the same signal. The nine signals above score between 7.3 and 8.4, so none passes the planned threshold.
 - **The vetting rules were tuned on 255 official candidates,** of which they keep 233. Twenty signals were rejected by eye, without a second reader.
-- **"In no source checked" is not "new".** The candidate table of [arXiv 2612.26493](https://arxiv.org/abs/2612.26493), most of the table of [NEMESIS II](https://arxiv.org/abs/2611.21758) and several public lists on GitHub were not read.
+- **"In no source checked" is not "new".** Papers, ExoFOP, Zenodo and the public code of about fifteen other searches were read. The candidate table of [arXiv 2612.26493](https://arxiv.org/abs/2612.26493) and most of the table of [NEMESIS II](https://arxiv.org/abs/2611.21758) were not.
+- **One method of the checks was replaced after first results.** The first photometry of the unseen data lost known planets. The new one was judged on those planets, and the limits did not move. For six of the nine signals, some of the unseen data had already served to select them.
 - **Planets were injected after NASA's own processing,** so what that processing removes is not counted.
 
-## Checks on the signals
+## Checks before that, on all signals
 
 | Check | Script | Outcome |
 | --- | --- | --- |
@@ -52,7 +91,9 @@ method  rank  score  period_d  transit_btjd  hours  depth_ppm  transits
 - `src/`: the network (`net.py`), the two classical methods (`gp.py`, `classic.py`), the period search (`fold.py`, `pipeline.py`) and the checks. `modal_*.py` build the data, train and search on [Modal](https://modal.com).
 - `data/models/`: the two trained networks. Each star is searched by the one trained on the other half of the sample.
 - `data/*.parquet`: the star list, the raw output of the final test, NASA's own signals and the table of each check. `results/`: the candidate table.
-- `docs/`: the plan written before the final test, its log, and the search code as it was frozen (`docs/frozen`).
+- `src/ruleout/`: the thirteen checks in the order of the plan, and the search for hidden companions. `results/ruleout/`: their results.
+- `docs/`: the plans written before the final test and before the checks, the log of the test, and the search code as it was frozen (`docs/frozen`).
+- `paper/`: the draft paper and the ExoFOP file, built from `results/`.
 
 `pytest` recomputes the published numbers from the tables, checks that the search code is still the frozen one, and finds a simulated planet with each method.
 
@@ -69,5 +110,7 @@ modal run src/modal_eval.py --n 1500 --folds 0,1 --tag final --seed 2 --methods 
 python src/score.py data/final_net.parquet data/final_classic.parquet
 modal run src/modal_search.py     # then the checks above
 ```
+
+The checks run on an ordinary computer: `src/ruleout/run_all.sh` goes from the downloads (about 25 GB) to the tables of the paper. The controls used 2 repeats of the odds instead of 5.
 
 The whole project cost 9.05 USD on Modal. The checks need the light curves in `data/pack`. The official lists (`data/cat`) are not included: `catalog.py` says which ones it reads. A few joins between the tables of the checks were made by hand and have no script. `modal_eval.py`, which launches the final test, was edited just before the test started, after its checksum was taken, so it is not among the frozen files.

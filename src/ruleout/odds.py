@@ -1,11 +1,14 @@
 """Check 11: the odds of a planet against every kind of eclipsing pair, with TRICERATOPS (Giacalone et al. 2021).
 
-usage: odds.py prepare KIND,KIND   then   odds.py run TIC DRAWS REPEATS
+usage: odds.py prepare KIND,KIND   then   odds.py run TIC DRAWS REPEATS   then, after hidden.py,   odds.py gaia TIC DRAWS REPEATS
 
 "prepare" folds the light curves and downloads two cutouts and the Gaia field of each star. "run" needs `pip install triceratops`.
 The package looks names up on a server and asks ESA for the Gaia field. Here the star is found by position and the field comes from
 MAST, so that both work behind a restricted network. The odds are computed twice: with every neighbour, then without the neighbours
-that which_star.py excludes by 3 sigma and without the companions that Gaia would have seen."""
+that which_star.py excludes by 3 sigma and without the companions that Gaia would have seen.
+
+"gaia" computes them once more with what hidden.py found: the chance of a companion star of each mass is multiplied by the share of
+its orbits that Gaia DR4 leaves. Where the speeds exclude any star at the period of the signal, the target is not a pair itself."""
 
 import contextlib, glob, io, json, os, pickle, re, sys, time, types, warnings, zipfile
 import paths
@@ -131,7 +134,23 @@ def aperture(tic, sector):
     return np.stack([m[:, 1] + h[1].header[f"1CRV{k}P"], m[:, 0] + h[1].header[f"2CRV{k}P"]], 1)
 
 
-def run(s, draws, repeats):
+def use_hidden(tic):
+    """puts the results of hidden.py in place of the package's prior on companions, by their difference in brightness in T"""
+    import triceratops.marginal_likelihoods as ml
+
+    d = pd.read_parquet(f"{WORK}out/hidden_{tic}.parquet")
+    d = d.assign(p=d.planet * d.left, b=d.binary * d.left).groupby("mass")
+    d = pd.DataFrame(dict(dt=d.dT.first().abs(), p=d.p.sum(), b=d.b.sum())).sort_values("dt")
+    dt, p, b = d.to_numpy().T
+    seps, contrasts = np.array(GAIA_SEES).T
+    ml.limiting_separation = lambda magnitudes, files: np.abs(magnitudes[0])
+    ml.lnprior_bound_TP = lambda M, plx, x: np.log(np.interp(x, dt, p) + 1e-300)
+    ml.lnprior_bound_EB = lambda M, plx, x: np.log(np.interp(x, dt, b) + 1e-300)
+    background = ml.lnprior_background
+    ml.lnprior_background = lambda n, x: background(n, np.interp(x, contrasts, seps))
+
+
+def run(s, draws, repeats, gaia=False):
     import starpix
 
     tic, name = int(s.tic), paths.name(s.tic, s.P)
@@ -158,7 +177,14 @@ def run(s, draws, repeats):
     test = pickle.load(open(f"{WORK}out/star_{s.kind}.pkl", "rb"))[name]
     left = test[test.z_star < 3]  # Gaia neighbours that the pixels do not exclude
     out = {}
-    for tag in ("all neighbours", "after the pixel test and Gaia"):
+    tags = ("all neighbours", "after the pixel test and Gaia")
+    alone = False
+    if gaia:
+        tags = ("with the hidden companions of Gaia DR4",)
+        use_hidden(tic)
+        v = pd.read_csv(f"{ROOT}/{paths.RESULTS}speeds.csv").set_index("signal").loc[name]
+        alone = v.heaviest_jupiters < 75
+    for tag in tags:
         t.stars = full.copy()
         kw = {}
         if tag != "all neighbours":
@@ -185,9 +211,16 @@ def run(s, draws, repeats):
                     parallel=True,
                     **kw,
                 )
-            fpp.append(float(t.FPP))
-            nfpp.append(float(t.NFPP))
-            prob = prob + t.probs.prob / repeats
+            q = t.probs.prob.to_numpy(float).copy()
+            if alone:
+                q[(t.probs.ID.astype(int) == tic) & t.probs.scenario.isin(["EB", "EBx2P"])] = 0
+                q /= q.sum()
+            mine = t.probs.ID.astype(int) == tic
+            fpp.append(1 - float(q[mine & t.probs.scenario.isin(["TP", "PTP", "DTP"])].sum()))
+            nfpp.append(float(q[~mine].sum()))
+            if not alone:
+                assert abs(fpp[-1] - float(t.FPP)) < 1e-3, (fpp[-1], float(t.FPP))
+            prob = prob + q / repeats
         top = t.probs[["ID", "scenario"]].assign(prob=prob).sort_values("prob", ascending=False).head(5)
         out[tag] = dict(
             FPP=fpp,
@@ -201,7 +234,8 @@ def run(s, draws, repeats):
             f"FPP {np.mean(fpp):.4f} +- {np.std(fpp):.4f}, NFPP {np.mean(nfpp):.4f}",
             out[tag]["top"],
         )
-    json.dump(dict(depth=depth, odds=out), open(f"{WORK}out/odds_{name}.json", "w"))
+    f = f"{WORK}out/odds{'_gaia' * gaia}_{name}.json"
+    json.dump(dict(depth=depth, odds=out), open(f, "w"))
 
 
 if __name__ == "__main__":
@@ -210,4 +244,5 @@ if __name__ == "__main__":
     else:
         signals = pd.read_parquet(ROOT / paths.SIGNALS)
         for _, s in signals[signals.tic == int(sys.argv[2])].iterrows():
-            run(s, int(sys.argv[3]), int(sys.argv[4]))
+            os.chdir(ROOT)
+            run(s, int(sys.argv[3]), int(sys.argv[4]), sys.argv[1] == "gaia")

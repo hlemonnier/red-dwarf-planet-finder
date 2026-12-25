@@ -43,7 +43,8 @@ def rows():
         )
         r |= dict(tag="YYYYMMDD_USERNAME_reddwarfs_00001", paper="PAPER_URL")
         r["notes"] = (
-            f"Neural net search of 2-min data, S/N {x.combined_snr:.1f}. FPP {v.fpp[t]:.2f}, NFPP {v.nfpp[t]:.3f}"
+            f"Neural net search of 2-min data, S/N {x.combined_snr:.1f}. "
+            f"FPP {v.fpp[t]:.2f} ({v.fpp_dr4[t]:.2f} with Gaia DR4), NFPP {v.nfpp[t]:.3f}"
         )
         assert len(r["notes"]) <= 120
         yield r
