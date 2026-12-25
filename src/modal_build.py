@@ -34,7 +34,7 @@ def shard(i, rows):
         for (tic, sec, k), b in zip(rows, ex.map(lambda r: get(r[2]), rows)):
             try:
                 o = lc.grid(b)
-            except Exception as e:
+            except Exception:
                 o = None
             if o is None:
                 continue

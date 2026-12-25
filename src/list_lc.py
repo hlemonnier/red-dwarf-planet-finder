@@ -1,6 +1,6 @@
 """List every 2-minute light curve in NASA's public TESS bucket (one small parquet per sector)."""
 
-import re, sys, os, requests, pandas as pd, concurrent.futures as cf
+import re, os, requests, pandas as pd, concurrent.futures as cf
 
 B = "https://stpubdata.s3.us-east-1.amazonaws.com/"
 S = requests.Session()

@@ -5,7 +5,7 @@ usage: fit.py signals.parquet out.parquet"""
 import sys, warnings, traceback, numpy as np, pandas as pd, concurrent.futures as cf, batman
 
 warnings.filterwarnings("ignore")
-import fold, vet, vet_all, gp, pipeline as pl, sheet, confirm
+import fold, vet_all, pipeline as pl, sheet, confirm
 
 DT = fold.DT
 
@@ -67,7 +67,6 @@ def one(a):
                 AA.__setitem__((i, slice(0, n[i])), x[1]) or BB.__setitem__((i, slice(0, n[i])), x[2])
                 for i, x in enumerate(Q)
             ]
-        k0 = np.round((ep - c0) / P)
         for i, p in enumerate(ps):
             for j, x in enumerate(es):
                 e = c0 + x
@@ -91,8 +90,6 @@ def one(a):
         e = np.arange(-3 * D, 3 * D + 1e-9, DT if len(F) < 8 and P1 > 8 else DT / 2)
         b = sheet.binned(t, y, w, e)
         tb, yb, wb = b[0], b[1], 1 / b[2] ** 2
-        rng = np.random.default_rng(1)
-        best = []
         rs = np.sqrt(
             max(-np.average(yb[np.abs(tb) < 0.3 * D], weights=wb[np.abs(tb) < 0.3 * D]), 1e-5)
         ) * np.linspace(0.6, 2.2, 33)
@@ -132,9 +129,7 @@ def one(a):
             nbin=len(tb),
             dchi=flatchi,
             Teq=float(s.TEFF) * np.sqrt(1 / (2 * aR)),
-            insol=(float(s.TEFF) / 5772) ** 4 / (aR / 215.03 * 1) ** 2 / 1.0
-            if False
-            else (R**2 * (float(s.TEFF) / 5772) ** 4) / ((aR * R * 0.00465047) ** 2),
+            insol=(R**2 * (float(s.TEFF) / 5772) ** 4) / ((aR * R * 0.00465047) ** 2),
             a_au=aR * R * 0.00465047,
             used_new=len(Q),
         )

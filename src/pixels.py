@@ -1,7 +1,7 @@
 """Where on the sky does the dip come from? Difference between the pixels just outside and during the transits, compared with
 the position of the star and of its catalogue neighbours."""
 
-import io, re, numpy as np, pandas as pd, requests, warnings
+import io, numpy as np, requests, warnings
 from astropy.io import fits
 from astropy.wcs import WCS
 from scipy.optimize import minimize
@@ -20,9 +20,7 @@ def tpf(key):
         np.asarray(d["TIME"], float),
         np.asarray(d["FLUX"], np.float32),
         np.asarray(d["QUALITY"], int),
-        np.asarray(h[2].data),
         WCS(h[2].header),
-        dict(cam=h[0].header["CAMERA"], ccd=h[0].header["CCD"]),
     )
 
 
@@ -34,8 +32,8 @@ def blob(sh, x, y, s):
 
 
 def difference(key, P, ep, D):
-    """D in days. returns difference image, its error, mean image, wcs, aperture"""
-    t, f, q, ap, w, m = tpf(key)
+    """D in days. returns difference image, its error, mean image, wcs"""
+    t, f, q, w = tpf(key)
     ok = np.isfinite(t) & ((q & BAD) == 0) & np.isfinite(f).any((1, 2))
     t, f = t[ok], f[ok]
     ph = (t - ep + P / 2) % P - P / 2
@@ -61,7 +59,7 @@ def difference(key, P, ep, D):
         n += 1
     if n == 0:
         return None
-    return dict(diff=num / den, err=1 / np.sqrt(den), mean=np.nanmean(f, 0), wcs=w, ap=ap, n=n, **m)
+    return dict(diff=num / den, err=1 / np.sqrt(den), mean=np.nanmean(f, 0), wcs=w)
 
 
 def locate(r, ra, dec, stars):
@@ -91,7 +89,6 @@ def locate(r, ra, dec, stars):
     c0, a, ea = amp(*best.x, s0)
     z = [amp(x, y, s0) for x, y in zip(xs, ys)]
     ra1, de1 = r["wcs"].all_pix2world(best.x[0], best.x[1], 0)
-    off = np.hypot((ra1 - ra) * np.cos(np.radians(dec)), de1 - dec) * 3600
     # flux of each star in this image, to translate the dip into a depth on that star
     k = (xs > -1) & (xs < sh[1]) & (ys > -1) & (ys < sh[0])
     H = np.stack(
@@ -100,16 +97,12 @@ def locate(r, ra, dec, stars):
     c, *_ = np.linalg.lstsq(np.stack([H[g], np.ones(g.sum())], 1), M[g], rcond=None)
     F0 = c[0]
     return dict(
-        offset=float(off),
         dx=float((ra1 - ra) * np.cos(np.radians(dec)) * 3600),
         dy=float((de1 - dec) * 3600),
         chi_free=c0,
         chi=[x[0] for x in z],
-        amp=[x[1] for x in z],
         snr=a / ea,
         depth=[x[1] / (F0 * 10 ** (-0.4 * (T - stars[0, 2]))) for x, T in zip(z, stars[:, 2])],
-        xy=(best.x[0], best.x[1]),
         sx=xs,
         sy=ys,
-        npix=int(g.sum()),
     )

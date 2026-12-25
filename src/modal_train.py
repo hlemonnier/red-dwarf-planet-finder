@@ -59,9 +59,7 @@ def train(fold, minutes, tag, over={}):
             with torch.no_grad():
                 l, a, b, x_, q = net.loss(m, f, x, 6, g, True)
                 k = q["ok"]
-                r.append(
-                    torch.stack([l[k], ((a - b * x_) / b.sqrt())[k], b[k], (b / q["lam"] / 1)[k] * 0], 1)
-                )
+                r.append(torch.stack([l[k], ((a - b * x_) / b.sqrt())[k]], 1))
                 g = torch.Generator(dv).manual_seed(j)
                 y, q = net.inject(f, 6, g)
                 A, B, s = classic.matched(y, 217)
@@ -94,7 +92,6 @@ def train(fold, minutes, tag, over={}):
     st = 0
     log = []
     nxt = 60
-    acc = 0
     while True:
         p = (time.time() - ts) / T
         if p >= 1:

@@ -8,7 +8,7 @@ img = modal.Image.debian_slim(python_version="3.12").pip_install("numpy", "panda
 @app.function(image=img, volumes={"/v": vol}, cpu=4.0, memory=16000, timeout=1800)
 def pack(fold):
     """one file per half of the stars, float16, in star order"""
-    import numpy as np, pandas as pd, glob, shutil, os, concurrent.futures as cf, time
+    import numpy as np, pandas as pd, glob, os, concurrent.futures as cf, time
 
     t = time.time()
     n = len(glob.glob("/v/lc/M*.parquet"))

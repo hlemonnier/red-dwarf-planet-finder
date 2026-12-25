@@ -6,15 +6,9 @@ from astropy.io import fits
 warnings.filterwarnings("ignore")
 BIN = 5  # five 2-minute cadences = 10 minutes
 NB = 4200  # bins kept per sector (29.2 days)
-CH = ["flux", "fmin", "fmax", "bkg", "cx", "cy", "jit", "frac"]
 BAD = (
     1 | 2 | 4 | 8 | 16 | 32 | 128 | 512 | 2048 | 4096 | 16384
 )  # attitude, safe mode, coarse/Earth point, Argabrightening, desat, manual, impulsive, straylight, scattered light, bad calibration
-
-
-def robust(x):
-    m = np.nanmedian(x)
-    return m, 1.4826 * np.nanmedian(np.abs(x - m))
 
 
 def read(b):
@@ -40,16 +34,13 @@ def read(b):
     return t, c, ok, f, bk, cx, cy, p1, p2, meta
 
 
-def grid(b, mult=None):
-    """mult: optional 2-minute transit model sampled on TIME (used by the injection tests)."""
+def grid(b):
     t, c, ok, f, bk, cx, cy, p1, p2, meta = read(b)
     if ok.sum() < 3000:
         return None
     med = np.median(f[ok])
     if not med > 0:
         return None
-    if mult is not None:
-        f = f * mult(t)
     f = f / med - 1
     i = c // BIN
     i0 = i[ok][0]
@@ -66,7 +57,7 @@ def grid(b, mult=None):
         with np.errstate(all="ignore"):
             return np.where(nn > 0, s / nn, np.nan)
 
-    out = np.full((8, NB), np.nan, np.float32)
+    out = np.full((8, NB), np.nan, np.float32)  # flux, fmin, fmax, bkg, cx, cy, jit, frac
     out[0] = mean(f)
     lo = np.full(NB, np.inf)
     hi = np.full(NB, -np.inf)

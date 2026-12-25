@@ -37,11 +37,6 @@ class Http(io.RawIOBase):
         s.p += len(b)
         return b
 
-    def readinto(s, b):
-        d = s.read(len(b))
-        b[: len(d)] = d
-        return len(d)
-
 
 @functools.cache
 def parts():
@@ -52,7 +47,6 @@ def parts():
 def cone(ra, dec, r=90.0, cols=None):
     """all catalogue stars within r arcsec"""
     c = SkyCoord(ra * u.deg, dec * u.deg)
-    h29 = HEALPix(nside=2**29, order="nested", frame="icrs")
     hk = HEALPix(nside=2**10, order="nested", frame="icrs")
     cells = hk.cone_search_skycoord(c, radius=(r + 5) * u.arcsec)
     out = []
@@ -77,26 +71,7 @@ def cone(ra, dec, r=90.0, cols=None):
 
 def around(ra, dec, tic, tmag, when, r=80.0, dm=7.0, n=30):
     """target first, then its neighbours up to dm magnitudes fainter, at the date of the observation (proper motion from J2000)"""
-    d = cone(
-        ra,
-        dec,
-        r,
-        [
-            "_healpix_29",
-            "ID",
-            "ra",
-            "dec",
-            "pmRA",
-            "pmDEC",
-            "Tmag",
-            "plx",
-            "rad",
-            "Teff",
-            "GAIA",
-            "disposition",
-            "duplicate_id",
-        ],
-    )
+    d = cone(ra, dec, r, ["ID", "ra", "dec", "pmRA", "pmDEC", "Tmag", "disposition"])
     d = (
         pd.concat([d[d.ID == tic], d[(d.ID != tic) & (d.Tmag < tmag + dm) & d.disposition.isna()]])
         .head(n)

@@ -24,15 +24,13 @@ def phase(t, P, ep):
     return (t - ep + P / 2) % P - P / 2
 
 
-def rotation(F, t0, P=None, ep=None, D=0, tt=None):
+def rotation(F, t0, P, ep, D, tt):
     """strongest period of the star's own variability, 0.1 to 13 d, median over sectors, with its amplitude"""
     o = []
     for s_, f in enumerate(F):
         ok = np.isfinite(f)
-        if P:
-            ok &= (
-                np.abs(phase(t0[s_] + np.arange(len(f)) * DT if tt is None else tt[s_], P, ep)) > 0.7 * D
-            )  # the transits themselves are left out
+        t = t0[s_] + np.arange(len(f)) * DT if tt is None else tt[s_]
+        ok &= np.abs(phase(t, P, ep)) > 0.7 * D  # the transits themselves are left out
         if ok.sum() < 300:
             continue
         y = np.where(ok, f, 0.0)
@@ -161,7 +159,7 @@ def check(A, B, F, X, t0, sect, P, ep, d, M, R, tt=None):
     return r
 
 
-def nasa(T, tic, P, T0, D):
+def nasa(T, tic, P):
     """does NASA's pipeline report the same signal? returns the best matching line"""
     c = T[T.tic == tic]
     best = None

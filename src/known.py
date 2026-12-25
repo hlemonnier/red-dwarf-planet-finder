@@ -7,7 +7,6 @@ T = pd.read_parquet("data/tce.parquet")
 d = pd.concat([pd.read_parquet(f) for f in sys.argv[1:]])
 d = d[d.inj == 0]
 M = pd.concat([pd.read_parquet(f"data/pack/M{f}.parquet") for f in (0, 1)])
-S = pd.read_parquet("data/targets.parquet").set_index("tic")
 k = T[T.toi.notna()].sort_values("mes").groupby("toi").last().reset_index()
 k = k[(k.P > 0.5) & (k.P < 30)]
 r = []
@@ -24,6 +23,5 @@ for x in k.itertuples():
 r = pd.DataFrame(r).fillna(0)
 r.to_parquet("data/known.parquet")
 print(len(r), "candidates,", r.tic.nunique(), "stars")
-if __name__ == "__main__":
-    for m, t in score.limits().items():
-        print(m, "any peak", (r[m] > 0).sum(), f"above its limit of {t:.2f}", (r[m] > t).sum())
+for m, t in score.limits().items():
+    print(m, "any peak", (r[m] > 0).sum(), f"above its limit of {t:.2f}", (r[m] > t).sum())

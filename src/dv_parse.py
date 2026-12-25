@@ -1,6 +1,6 @@
 """Read NASA's own transit reports: every signal its pipeline found on the red dwarfs of the sample, with its tests and the TOI number if any."""
 
-import re, sys, requests, pandas as pd, concurrent.futures as cf, itertools
+import re, requests, pandas as pd, concurrent.futures as cf
 
 B = "https://stpubdata.s3.us-east-1.amazonaws.com/"
 
@@ -19,7 +19,6 @@ def parse(k, t):
     h = t[: t.find("<dv:planetResults")]
     o = []
     toi = re.search(r'\btoiId="(\d+)"', h)
-    mt = re.findall(r"<dv:matchedToiId>([^<]+)", h)
     for p in t.split("<dv:planetResults ")[1:]:
         a = re.search(r'\btoiId="([^"]+)"', p[:300])
         f = p[: p.find("</dv:allTransitsFit>")]

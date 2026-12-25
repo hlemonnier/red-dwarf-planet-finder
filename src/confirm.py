@@ -7,11 +7,10 @@ import sys, io, time, warnings, traceback, numpy as np, pandas as pd, requests, 
 
 warnings.filterwarnings("ignore")
 from astropy.io import fits
-import numba as nb, fold, gp, vet, vet_all, pipeline as pl
+import numba as nb, fold, vet, vet_all, pipeline as pl
 
 B = "https://stpubdata.s3.us-east-1.amazonaws.com/mast/hlsp/qlp/"
 DT = fold.DT
-N = 4200
 
 
 def get(tic, s):
@@ -88,7 +87,7 @@ def total(A, B, t0, n, P, E, L, shift):
 
 
 def one(a):
-    tic, P, ep, d, seen, tag, secmax = a
+    tic, P, ep, d, seen = a
     out = dict(tic=tic, P=P, new_sec=0)
     try:
         with cf.ThreadPoolExecutor(16) as ex:
@@ -100,7 +99,7 @@ def one(a):
         if not Q:
             return out
         F, X, t0, sec = vet_all.data(tic)
-        A, B_ = pl.clean(*pl.ab_net(vet_all.model(tag, int(tic % 2)), F, X), F)
+        A, B_ = pl.clean(*pl.ab_net(vet_all.model("final", int(tic % 2)), F, X), F)
         A, B_ = A[:, d].astype(float), B_[:, d].astype(float)
         D = fold.DUR[d] * DT
         tr = t0.min()
@@ -138,7 +137,7 @@ def one(a):
         sh = rng.uniform(lo, P - lo, 1000) if P > 3.5 * D else rng.uniform(0, P, 1000)
         z = np.array([total(AA, BB, T, n, G[:, 0], G[:, 1], L, x)[0] for x in sh])
         ntr = int(round(o[2] / max(np.median(BB[BB > 0]), 1e-9))) if o[2] > 0 else 0
-        dep_in = G[0, 0] * 0 + (lambda q: q[0] / q[1])(fold.exact(A, B_, t0, P, e0))
+        dep_in = (lambda q: q[0] / q[1])(fold.exact(A, B_, t0, P, e0))
         exp = dep_in * np.sqrt(o[2]) if o[2] > 0 else np.nan
         return dict(
             out,
@@ -161,10 +160,7 @@ if __name__ == "__main__":
     v = pd.read_parquet(sys.argv[1])
     K = pd.read_parquet("data/todo.parquet")
     K = K[K.tic.isin(v.tic)].groupby("tic").sector.apply(set)
-    J = [
-        (int(x.tic), float(x.P), float(x.ep), int(x.d), K.get(x.tic, set()), "final", 98)
-        for x in v.itertuples()
-    ]
+    J = [(int(x.tic), float(x.P), float(x.ep), int(x.d), K.get(x.tic, set())) for x in v.itertuples()]
     with cf.ProcessPoolExecutor(int(sys.argv[3]) if len(sys.argv) > 3 else 4) as ex:
         r = list(ex.map(one, J))
     o = pd.DataFrame(r)
