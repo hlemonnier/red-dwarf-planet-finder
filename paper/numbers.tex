@@ -1,7 +1,18 @@
-% the sentences that depend on the verdicts, written from results/ruleout/verdicts.csv and controls.csv
+% The sentences that depend on the verdicts, written from results/ruleout/verdicts.csv and controls.csv
 \newcommand{\Nsurvivors}{Three}
 \newcommand{\Nothers}{three}
-\newcommand{\AbstractOutcome}{PLACEHOLDER.}
-\newcommand{\ControlSentence}{PLACEHOLDER.}
-\newcommand{\OutcomeText}{PLACEHOLDER.}
-\newcommand{\ConclusionText}{PLACEHOLDER.}
+\newcommand{\AbstractOutcome}{Three unreported signals survive: TIC~155565608 (3.90~days, 1.5~$R_\oplus$), TIC~34518642 (1.17~days, 1.3~$R_\oplus$) and TIC~220473814 (4.88~days, 1.1~$R_\oplus$). Two others pass, but no unseen data can test them yet, and one is rejected. The last three survive too, but had been reported by others in October 2026.}
+\newcommand{\ControlSentence}{They reject 3 of the 24 known planets and 11 of the 12 false positives.}
+\newcommand{\OutcomeText}{%
+\textit{TIC 155565608} is the strongest of the nine and the brightest star. Its 19 transits in sectors 109 to 111, which no step of this work had used before, show the dip again. Two warnings come with it. The dip lasts 44 minutes from start to end, while a planet crossing the middle of this star would take 1.9~hours. The planet must therefore graze the edge of the star, which makes its radius uncertain upward, or cross a smaller companion that nobody has seen. This is where most of its false positive probability of 0.33 comes from. A star of magnitude 17.7 at 19\arcsec{} is disfavored by only $2.1\sigma$, and would need an eclipse of 72\% to cause the dip.
+
+\textit{TIC 34518642} was seen again in the 17 transits of sector 94, also never used before. Every neighbor is excluded by more than $7\sigma$.
+
+\textit{TIC 220473814} was seen again in 53 transits of eleven sectors, but an earlier version of this test on the same sectors had helped to select it. A star of magnitude 15.8 at 9\farcs0 is disfavored by only $1.9\sigma$ and could cause the dip with an eclipse of 1.1\%. Another public search had detected this signal and set it aside because of that neighbor.\footnote{\url{https://github.com/eumemic/exoplanets}, version e2eee92.} Photometry of that neighbor from the ground during one transit would settle it.
+
+\textit{TIC 27305542 and TIC 96202086} fail no check. The first has no unseen sector. The second has one unseen transit, too few to tell. They remain unproven until TESS observes them again.
+
+\textit{TIC 92350382} is rejected twice. It shows a second dip of $4.13\sigma$, just above the limit, and 21\% of the shuffled versions of its light curve give a score as high as the signal.
+
+\textit{TIC 239585318, TIC 257433294 and TIC 257484286} survive. They were first reported by another public search in October 2026,\footnote{Same repository, and \url{https://github.com/ahrazzle/exoplanets}.} and the credit is theirs. This search found them independently.}
+\newcommand{\ConclusionText}{Eleven checks with limits fixed beforehand leave three signals that nobody had reported as candidates. The next step is not more TESS data but a spectrum and a sharp image of each star.}
