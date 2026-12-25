@@ -26,7 +26,7 @@ The checks and their limits are in [`docs/vetting_plan.md`](docs/vetting_plan.md
 | TIC 92350382 | 12.881 | 1.7 | 208 | 10% | 0.9% | rejected | A second dip, and 208 of 1,000 shuffles do as well |
 | TIC 257433294 | 5.345 | 1.7 | 0 | 7% | 1.2% | survivor | Posted in October 2026 by [eumemic](https://github.com/eumemic/exoplanets) and [ahrazzle](https://github.com/ahrazzle/exoplanets) |
 | TIC 239585318 | 1.984 | 1.5 | 0 | 14% | 1.4% | survivor | Posted by eumemic and ahrazzle, and by [AClaybrook](https://github.com/AClaybrook) |
-| TIC 257484286 | 6.195 | 2.1 | 10 | 3% | 0.4% | survivor | Posted by eumemic and ahrazzle; 10 of 1,000 shuffles do as well, exactly at the limit |
+| TIC 257484286 | 6.195 | 2.0 | 10 | 3% | 0.4% | survivor | Posted by eumemic and ahrazzle; 10 of 1,000 shuffles do as well, exactly at the limit |
 
 - **Survivor:** passes the checks and is seen again in data that the search never read. **Unproven:** passes, but there is no such data, or too little. **Rejected:** fails a check.
 - **The same checks were run on controls.** They reject 11 of 12 known false positives, and 3 of 24 known planets by mistake.
@@ -78,6 +78,7 @@ The dip shows for the three survivors: 258 ppm against a scatter of 47 for TIC 1
 - **On the 272 known candidates of the sample the two tie:** each finds 257, the running median 234, each above its own threshold at 5% false alarms.
 - **The main number changed once.** The plan first compared the methods at 1%. It moved to 5% after the 400-star pilot and before the final test ([`docs/plan.md`](docs/plan.md)).
 - **The threshold of the blind search was lowered after the test,** from 11.6 to 7.1, by leaving out control stars where NASA reports the same signal. The nine signals above score between 7.3 and 8.4, so none passes the planned threshold.
+- **The search is incomplete above 10 days.** Its trial periods are too far apart there, an error found after the search. With closer periods on 500 of the test stars (`fine_grid.py`), the network finds 31.2% of the planets above 10 days instead of 27.5%. Over all periods it finds 46.0% instead of 45.4%, and its lead over the Gaussian process is 6.8 points instead of 5.6. The 57,276 stars were not searched again.
 - **The vetting rules were tuned on 255 official candidates,** of which they keep 233. Twenty signals were rejected by eye, without a second reader.
 - **"In no source checked" is not "new".** Papers, ExoFOP, Zenodo and the public code of about fifteen other searches were read. Most of the table of [NEMESIS II](https://arxiv.org/abs/2611.21758) is not public yet.
 - **Three checks of the plan were measured but reject nothing at this stage:** the position of the star during the transit, the sky background, and dates shared by several stars. The nine signals above went through the first two later, and none of them shares its dates with another star.
@@ -102,7 +103,7 @@ The dip shows for the three survivors: 258 ppm against a scatter of 47 for TIC 1
 - `data/*.parquet`: the star list, the raw output of the final test, NASA's own signals and the table of each check. `results/`: the candidate table.
 - `src/ruleout/`: the thirteen checks in the order of the plan, and the search for hidden companions. `results/ruleout/`: their results.
 - `docs/`: the plans written before the final test and before the checks, the log of the test, and the search code as it was frozen (`docs/frozen`).
-- `paper/`: the draft paper and the ExoFOP file, built from `results/`.
+- `paper/`: the draft paper and the ExoFOP file, built from `results/`. `arxiv.sh` collects the sources for arXiv.
 
 `pytest` recomputes the published numbers from the tables, checks that the search code is still the frozen one, and finds a simulated planet with each method.
 
@@ -120,6 +121,7 @@ modal run src/modal_train.py --minutes 60 --tag final --folds 0,1 --over '{"K": 
 modal run src/modal_eval.py --n 1500 --folds 0,1 --tag final --seed 2 --methods net --out data/final_net.parquet
 modal run src/modal_eval.py --n 1500 --folds 0,1 --tag final --seed 2 --methods med,gp --out data/final_classic.parquet
 python src/score.py data/final_net.parquet data/final_classic.parquet
+python src/fine_grid.py run 500 && python src/fine_grid.py score   # the test again with closer periods, 45 minutes on 4 cores
 modal run src/modal_search.py     # then the checks above
 ```
 

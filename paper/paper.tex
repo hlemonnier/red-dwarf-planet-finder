@@ -49,7 +49,7 @@ The stars are split in two halves by the parity of their TIC number. One network
 
 \subsection{Period search}
 
-The terms $a$ and $b$ of all the transits of a planet add up, so that its best depth is $A/B$ and its signal-to-noise ratio $A/\sqrt{B}$, with $A=\sum a$ and $B=\sum b$. The search covers periods from 0.5 to 30 days. Its step in period is fine enough for the whole time span up to about 3 days, but it grows too fast beyond: an error in the code, found after the search, let a planet drift by more than its transit duration above 10 days. Section~\ref{sec:test} measures what this costs. The score of a signal is its signal-to-noise ratio divided by the scatter of the same quantity at the other phases of its period, never below one. Spots that return at every rotation raise this scatter, and a planet does not.
+The terms $a$ and $b$ of all the transits of a planet add up, so that its best depth is $A/B$ and its signal-to-noise ratio $A/\sqrt{B}$, with $A=\sum a$ and $B=\sum b$. The search covers periods from 0.5 to 30 days. Its step in period is fine enough for the whole time span up to about 3 days, but it grows too fast beyond. Because of an error in the code, found after the search, a planet above 10 days can drift by more than its transit duration. Section~\ref{sec:test} measures what this costs. The score of a signal is its signal-to-noise ratio divided by the scatter of the same quantity at the other phases of its period, never below one. Spots that return at every rotation raise this scatter, and a planet does not.
 
 Two classical methods go through the same code: a matched filter after a running median, and a Gaussian process with a granulation and a rotation term \citep{ForemanMackey2017}, whose transit likelihood is computed jointly as in \textsc{nuance}. The second is my own implementation, not the published package.
 
@@ -58,6 +58,8 @@ Two classical methods go through the same code: a matched filter after a running
 I drew 3000 stars with 2 to 12 sectors and gave each one a planet with a period of 0.6 to 25 days and a radius of 0.7 to 4~$R_\oplus$, both uniform in logarithm, and an impact parameter up to 0.85, using \textsc{batman} \citep{Kreidberg2015}, which is not the transit profile of the training. A planet counts as found if one of the five best peaks lies above the threshold and matches its period within 0.5\% (or half or twice the period) and one of its dates within one transit duration. The protocol said half a duration, which would take 0.1 point from the network and nothing from the two others. The threshold of each method is the score that 5\% of the same stars exceed without a simulated planet. Stars where NASA's pipeline reports an official candidate or a suspected eclipsing binary at that period are left out of this control sample. The method and the test were fixed before the test, after a pilot on 400 other stars. After this pilot the main number moved from a 1\% to a 5\% false alarm rate, because 1\% rests on few stars. Both are given below.
 
 The network finds 46.8\% of the planets, the Gaussian process 41.0\% and the running median 32.7\% (Figure~\ref{fig:recovery}). The lead over the Gaussian process is 5.8 points, with a 95\% interval of 4.7 to 6.8 from a bootstrap over stars. It is largest for the third of the stars that vary most, 40.5\% against 33.3\%. Three facts limit this result. At a 1\% false alarm rate the network finds 32.4\% and the Gaussian process 30.8\%, and the interval of the difference includes zero. If the stars with known signals stay in the control sample, the Gaussian process is slightly ahead at 1\%, also within the noise. And on the 272 official candidates of the sample with at least three transits, the two methods both find 257.
+
+The coarse periods above 10 days (Section~\ref{sec:method}) cost planets there, but do not change the comparison. I repeated the test with close enough periods on 500 of the 3000 stars, drawn at random. For planets above 10 days the network goes from 27.5\% to 31.2\% and the Gaussian process from 21.7\% to 27.5\%. Over all periods they go from 45.4\% to 46.0\% and from 39.8\% to 39.2\%, because closer periods also raise the threshold. The lead is 6.8 points instead of 5.6 on these stars. The search of the next section used the coarse periods and is therefore incomplete above 10 days.
 
 The planets were added after NASA's own processing. What that processing removes is therefore not counted.
 
@@ -186,13 +188,13 @@ The code, the trained networks, the protocol written before the checks and the t
 
 The code, the analysis and the first draft of this text were written by Claude (Anthropic), which worked on its own for most of the project, at my request. The results can be checked without trusting it. The data are public. The test and the checks were written down before they were run, and the checks were tried on known planets and known false positives. The tests shipped with the code recompute the main numbers from the raw tables. A second reading of all the code, also by Claude, found 21 errors; they are corrected, or listed in the file \texttt{docs/plan.md} where a correction would have changed the frozen search, and none changes a verdict. [To be completed by the author: what I read, reran or checked myself.] I am responsible for the content.
 
-\begin{acknowledgments}
-\nolinenumbers
+\section*{Acknowledgments}
+
 This paper uses data collected by the TESS mission, obtained from MAST at the Space Telescope Science Institute, data of the Gaia mission of the European Space Agency, processed by the Gaia Data Processing and Analysis Consortium, the Digitized Sky Survey, images of the Zwicky Transient Facility at the 48-inch Samuel Oschin Telescope, obtained from the NASA/IPAC Infrared Science Archive, and the Exoplanet Follow-up Observation Program website, operated by the California Institute of Technology under contract with NASA.
-\end{acknowledgments}
 
 \software{astropy, batman \citep{Kreidberg2015}, matplotlib, numba, numpy, pandas, PyTorch, scipy, TESS\_PRF \citep{Bell2022}, triceratops \citep{Giacalone2021}}
 
+\clearpage
 \begin{thebibliography}{}
 \bibitem[Bell \& Higgins(2022)]{Bell2022} Bell, K.~J., \& Higgins, M.~E. 2022, TESS\_PRF: Display the TESS pixel response function, Astrophysics Source Code Library, ascl:2207.008
 \bibitem[Bellm et al.(2019)]{Bellm2019} Bellm, E.~C., Kulkarni, S.~R., Graham, M.~J., et al. 2019, PASP, 131, 018002

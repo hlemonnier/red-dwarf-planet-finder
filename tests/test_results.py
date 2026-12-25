@@ -4,7 +4,7 @@ import pathlib
 import pandas as pd
 import pytest
 
-import candidates, figures, score
+import candidates, figures, fine_grid, score
 
 ROOT = pathlib.Path(__file__).parents[1]
 
@@ -17,6 +17,14 @@ def at_root(monkeypatch):
 def test_recovery_at_5_percent():
     _, total = figures.recovery()
     assert total.round(3).to_dict() == {"gp": 0.410, "med": 0.327, "net": 0.468}
+
+
+def test_closer_periods():
+    c = fine_grid.compare(boot=10).query("false_alarms == 0.05").set_index(["method", "periods"])
+    assert c.loc[("net", "all"), ["stars", "frozen", "fine"]].round(3).tolist() == [500, 0.454, 0.460]
+    assert c.loc[("gp", "all"), ["frozen", "fine"]].round(3).tolist() == [0.398, 0.392]
+    assert c.loc[("net", "above 10 days"), ["frozen", "fine"]].round(3).tolist() == [0.275, 0.312]
+    assert c.loc[("gp", "above 10 days"), ["frozen", "fine"]].round(3).tolist() == [0.217, 0.275]
 
 
 def test_known_candidates_tie():

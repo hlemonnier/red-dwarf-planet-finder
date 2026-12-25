@@ -65,7 +65,8 @@ An audit of the code found places where it does not do what this plan says. The 
 - The checksums are in `docs/frozen/SHA256SUMS`, not in frozen_sha256.txt.
 - The final test accepts a transit date within a full duration, not half of one. With half, the network finds 46.7% and not 46.8%.
 - The search steps its trial periods too coarsely above about 3 days (the step misses a factor 1/P), most of all above 10 days.
-  `src/fine_grid.py` repeats the test with closer periods.
+  `src/fine_grid.py` repeats the test with closer periods on 500 of the 3,000 stars. Above 10 days the network goes from 27.5% to 31.2%
+  and the Gaussian process from 21.7% to 27.5%; over all periods, from 45.4% to 46.0% and from 39.8% to 39.2%.
 - The blind search measured the star position during transit, the sky background and dates shared by several stars, but rejected
   nothing for them.
 - The dates of the 2-minute data were taken from an even grid, off by up to 4 minutes at the end of a sector. The final sizes and
