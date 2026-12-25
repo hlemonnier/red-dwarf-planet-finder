@@ -1,0 +1,4 @@
+written after the test was scored: control stars left out for every method when any method finds there a signal that NASA also reports at that period: 136
+5% {'gp': '0.420 (thr 6.80)', 'med': '0.342 (thr 8.20)', 'net': '0.477 (thr 6.20)'} {'gp': (np.float64(0.057), 0.045, 0.065), 'med': (np.float64(0.134), 0.119, 0.147)}
+2% {'gp': '0.392 (thr 7.65)', 'med': '0.295 (thr 10.14)', 'net': '0.464 (thr 6.58)'} {'gp': (np.float64(0.073), 0.057, 0.086), 'med': (np.float64(0.169), 0.148, 0.188)}
+1% {'gp': '0.368 (thr 8.50)', 'med': '0.257 (thr 12.05)', 'net': '0.447 (thr 7.10)'} {'gp': (np.float64(0.08), 0.058, 0.096), 'med': (np.float64(0.19), 0.159, 0.218)}

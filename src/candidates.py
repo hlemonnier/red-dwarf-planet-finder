@@ -1,0 +1,81 @@
+"""The 22 signals on no official list: size, orbit, checks, and what other people had already reported (checked on 2026-12-25).
+Writes results/candidates_22.csv."""
+
+import numpy as np, pandas as pd
+
+# who reported the same period on the same star before 2026-12-25, as far as the sources read show
+PUBLISHED = {
+    417732194: "Zenodo 23651748 (Oct 2026)",
+    402339417: "Zenodo 25055686 (Dec 2026)",
+    409529230: "RAVEN table (2026); Zenodo 24285345 (Nov 2026)",
+    366760231: "Zenodo 24268631 (Nov 2026)",
+    32090046: "Zenodo 23858324 (Nov 2026)",
+    149927512: "arXiv 2602.23364 (Feb 2026)",
+    355815567: "public GitHub list named in Zenodo 24268631 (2026)",
+    88756273: 'tess-transit-hunter site, "weak lead" (2026)',
+    61710094: "Zenodo 23858324 (Nov 2026); ExoFOP (Dec 2026)",
+    322705950: "ExoFOP (Dec 2026)",
+}
+TWO = {
+    96202086: "Zenodo 25245283 (Nov 2026)"
+}  # two signals on this star: only the one of 0.63 day was reported
+NOW = 4400.5  # BTJD of 2026-12-26 0 h
+STATUS = [
+    "reported in no source checked",
+    "in NASA search results, not an official candidate",
+    "reported by others",
+]
+
+
+def table():
+    f = pd.read_parquet("data/fit.parquet")
+    s = pd.read_parquet("data/targets.parquet").set_index("tic")
+    g = pd.read_parquet("data/gaia_sum.parquet").drop_duplicates("tic").set_index("tic")
+    out = []
+    for x in pd.read_parquet("data/unlisted.parquet").itertuples():
+        q = f[(f.tic == x.tic) & (abs(f.P0 / x.P - 1) < 0.01)].iloc[0]
+        ref = PUBLISHED.get(x.tic, "") or (TWO.get(x.tic, "") if x.P < 1 else "")
+        k = 2 if ref else 1 if "nasa" in x.grp else 0
+        t = q["T0"] + np.ceil((NOW - q["T0"]) / q.P) * q.P
+        out.append(
+            {
+                "tic": x.tic,
+                "status": STATUS[k],
+                "reported_in": ref,
+                "period_d": round(q.P, 6),
+                "period_err_d": round(q.P_err, 6),
+                "transit_BJD": round(q["T0"] + 2457000, 4),
+                "transit_err_d": round(q.T0_err, 4),
+                "radius_earth": round(q.Rp, 2),
+                "radius_err_minus": round(q.Rp_lo, 2),
+                "radius_err_plus": round(q.Rp_hi, 2),
+                "depth_ppm": round(x.ppm),
+                "n_transits": x.nt,
+                "insolation_earth": round(q.insol, 1),
+                "distance_pc": round(g.dist[x.tic], 1),
+                "tess_mag": round(s.TESSMAG[x.tic], 2),
+                "star_teff_K": s.TEFF[x.tic],
+                "star_radius_sun": round(s.RADIUS[x.tic], 3),
+                "gaia_ruwe": round(g.ruwe[x.tic], 2),
+                "score_network": round(x.score, 2),
+                "score_gaussian_process": round(x.S_gp, 2),
+                "score_median": round(x.S_med, 2),
+                "unseen_data_p_(0_means_below_0.001)": x.new_p,
+                "unseen_data_snr": round(x.new_S, 1),
+                "unseen_data_snr_expected": round(x.exp_S, 1),
+                "next_transit_utc": pd.Timestamp("1858-11-17") + pd.Timedelta(days=t + 56999.5),
+                "tier": x.tier,
+            }
+        )
+    d = pd.DataFrame(out)
+    d["next_transit_utc"] = d.next_transit_utc.dt.strftime("%Y-%m-%d %H:%M")
+    d["o"] = d.status.map(STATUS.index)
+    return d.sort_values(["o", "tier", "score_network"], ascending=[True, True, False]).drop(
+        columns=["o", "tier"]
+    )
+
+
+if __name__ == "__main__":
+    d = table()
+    d.to_csv("results/candidates_22.csv", index=False)
+    print(d.status.value_counts().to_string())
