@@ -3,7 +3,7 @@ full-frame images exist and which the search never read (QLP light curves, MIT).
 The probability is measured on the same unseen data, by asking for the dip at 1,000 wrong phases.
 usage: confirm.py signals.parquet out.parquet [n processes]"""
 
-import sys, io, warnings, traceback, numpy as np, pandas as pd, requests, concurrent.futures as cf
+import sys, io, time, warnings, traceback, numpy as np, pandas as pd, requests, concurrent.futures as cf
 
 warnings.filterwarnings("ignore")
 from astropy.io import fits
@@ -16,12 +16,15 @@ N = 4200
 
 def get(tic, s):
     i = f"{tic:016d}"
-    r = requests.get(
-        f"{B}s{s:04d}/{i[:4]}/{i[4:8]}/{i[8:12]}/{i[12:]}/hlsp_qlp_tess_ffi_s{s:04d}-{i}_tess_v01_llc.fits",
-        timeout=60,
-    )
-    if r.status_code != 200:
+    u = f"{B}s{s:04d}/{i[:4]}/{i[4:8]}/{i[8:12]}/{i[12:]}/hlsp_qlp_tess_ffi_s{s:04d}-{i}_tess_v01_llc.fits"
+    for k in range(5):  # only 404 means that the star was not observed, any other error is worth another try
+        r = requests.get(u, timeout=60)
+        if r.status_code in (200, 404):
+            break
+        time.sleep(2**k)
+    if r.status_code == 404:
         return None
+    r.raise_for_status()
     d = fits.open(io.BytesIO(r.content), memmap=False)[1].data
     t, f = np.asarray(d["TIME"], float), np.asarray(d["SAP_FLUX"], float)
     k = (np.asarray(d["QUALITY"], int) == 0) & np.isfinite(t) & np.isfinite(f) & (f > 0)
@@ -56,7 +59,7 @@ def matched(t, f, P, ep, D):
 
 @nb.njit(cache=True)
 def total(A, B, t0, n, P, E, L, shift):
-    """best of -2 ln L over the periods and epochs allowed by the 2-minute data (penalty L), for a common phase shift"""
+    """largest gain in -2 ln L over the periods and epochs allowed by the 2-minute data (less their loss L), for a common phase shift"""
     best = -1e9
     o = (0.0, 0.0, 0.0)
     for q in range(len(P)):

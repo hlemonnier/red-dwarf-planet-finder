@@ -49,13 +49,13 @@ The stars are split in two halves by the parity of their TIC number. One network
 
 \subsection{Period search}
 
-The terms $a$ and $b$ of all the transits of a planet add up, so that its best depth is $A/B$ and its signal-to-noise ratio $A/\sqrt{B}$, with $A=\sum a$ and $B=\sum b$. The search covers periods from 0.5 to 30 days at the resolution of the whole time span. The score of a signal is its signal-to-noise ratio divided by the scatter of the same quantity at the other phases of its period, never below one. Spots that return at every rotation raise this scatter, and a planet does not.
+The terms $a$ and $b$ of all the transits of a planet add up, so that its best depth is $A/B$ and its signal-to-noise ratio $A/\sqrt{B}$, with $A=\sum a$ and $B=\sum b$. The search covers periods from 0.5 to 30 days. Its step in period is fine enough for the whole time span up to about 3 days, but it grows too fast beyond: an error in the code, found after the search, let a planet drift by more than its transit duration above 10 days. Section~\ref{sec:test} measures what this costs. The score of a signal is its signal-to-noise ratio divided by the scatter of the same quantity at the other phases of its period, never below one. Spots that return at every rotation raise this scatter, and a planet does not.
 
 Two classical methods go through the same code: a matched filter after a running median, and a Gaussian process with a granulation and a rotation term \citep{ForemanMackey2017}, whose transit likelihood is computed jointly as in \textsc{nuance}. The second is my own implementation, not the published package.
 
 \section{Test on simulated planets}\label{sec:test}
 
-I drew 3000 stars with 2 to 12 sectors and gave each one a planet with a period of 0.6 to 25 days and a radius of 0.7 to 4~$R_\oplus$, both uniform in logarithm, using \textsc{batman} \citep{Kreidberg2015}, which is not the transit profile of the training. A planet counts as found if one of the five best peaks lies above the threshold and matches its period within 0.5\% (or half or twice the period) and one of its dates within half a transit. The threshold of each method is the score that 5\% of the same stars exceed without a simulated planet. Stars where NASA's pipeline reports an official candidate or a suspected eclipsing binary at that period are left out of this control sample. The method and the test were fixed before the test, after a pilot on 400 other stars. After this pilot the main number moved from a 1\% to a 5\% false alarm rate, because 1\% rests on few stars. Both are given below.
+I drew 3000 stars with 2 to 12 sectors and gave each one a planet with a period of 0.6 to 25 days and a radius of 0.7 to 4~$R_\oplus$, both uniform in logarithm, and an impact parameter up to 0.85, using \textsc{batman} \citep{Kreidberg2015}, which is not the transit profile of the training. A planet counts as found if one of the five best peaks lies above the threshold and matches its period within 0.5\% (or half or twice the period) and one of its dates within one transit duration. The protocol said half a duration, which would take 0.1 point from the network and nothing from the two others. The threshold of each method is the score that 5\% of the same stars exceed without a simulated planet. Stars where NASA's pipeline reports an official candidate or a suspected eclipsing binary at that period are left out of this control sample. The method and the test were fixed before the test, after a pilot on 400 other stars. After this pilot the main number moved from a 1\% to a 5\% false alarm rate, because 1\% rests on few stars. Both are given below.
 
 The network finds 46.8\% of the planets, the Gaussian process 41.0\% and the running median 32.7\% (Figure~\ref{fig:recovery}). The lead over the Gaussian process is 5.8 points, with a 95\% interval of 4.7 to 6.8 from a bootstrap over stars. It is largest for the third of the stars that vary most, 40.5\% against 33.3\%. Three facts limit this result. At a 1\% false alarm rate the network finds 32.4\% and the Gaussian process 30.8\%, and the interval of the difference includes zero. If the stars with known signals stay in the control sample, the Gaussian process is slightly ahead at 1\%, also within the noise. And on the 272 official candidates of the sample with at least three transits, the two methods both find 257.
 
@@ -69,9 +69,9 @@ The planets were added after NASA's own processing. What that processing removes
 
 \section{Search of 57,276 stars}\label{sec:search}
 
-The blind search keeps signals with at least three transits and a score above 7.1. This limit is lower than the 11.6 that the plan foresaw, and it was set after the test, so I count on the checks below rather than on the score. Automatic tests on odd and even transits, second dips, depth from sector to sector, rotation and dates shared by many stars leave 533 of 1818 signals. A comparison of the pixels leaves 350, most of them official candidates.
+The blind search keeps signals with at least three transits and a score above 7.1. This limit is lower than the 11.6 that the plan foresaw, and it was set after the test, so I count on the checks below rather than on the score. Automatic tests leave 533 of 1818 signals. They look at the number of transits, the depth, the duration, odd and even transits, second dips, changes from sector to sector, the rotation of the star, and whether a classical method sees the signal at all. The protocol also foresaw tests on the position of the star, on the sky background and on dates shared by several stars. These were measured for every signal, but no signal was rejected for them at this stage. A comparison of the pixels leaves 350, most of them official candidates.
 
-To count false alarms, I cut the light curve of every star in half-day blocks, shuffled the blocks inside each sector, and ran the same search and the same tests. Real dips, flares and glitches stay, but nothing can repeat at a fixed period except by chance. Among the stars for which NASA's own search reports nothing, 69 have a signal that passes the automatic tests, against 8 in the shuffled data. Shuffling also destroys effects that repeat, such as spots, so it does not count those. After a look at each light curve and a first comparison with unseen data, 22 signals on no official list were left. By 25 December 2026 others had already reported 13 of them, on Zenodo, arXiv, GitHub or ExoFOP. The other nine are the subject of the next section.
+To count false alarms, I cut the light curve of every star in half-day blocks, shuffled the blocks inside each sector, and ran the same search and the same tests. Real dips, flares and glitches stay, but nothing can repeat at a fixed period except by chance. On stars for which NASA's own search reports nothing, 69 signals pass the automatic tests, against 8 in the shuffled data. Over all stars the numbers are 533 and 154, because the deep dips of known planets and binaries often line up by chance once shuffled. Check~10 below therefore repeats this experiment 1000 times for each signal on its own star. Shuffling also destroys effects that repeat, such as spots, so it does not count those. After a look at each light curve and a first comparison with unseen data, 22 signals on no official list were left. By 25 December 2026 others had already reported 13 of them, on Zenodo, arXiv, GitHub, ExoFOP or their own site. The other nine are the subject of the next section.
 
 \section{Trying to rule out nine signals}\label{sec:vetting}
 
@@ -99,7 +99,7 @@ One more change was made after first results on the nine had been seen: the phot
 
 \subsection{Do the checks work?}
 
-The same code ran on 24 known planets that the search finds with scores close to those of the nine, and on 12 of its signals that follow-up observers have marked as false positives (Table~\ref{tab:controls}). \ControlSentence{} The false positive that passes is NGTS~J0930$-$18, a star of 85 Jupiter masses with the size of a giant planet. No light curve can tell the two apart, but such an object is about five times larger than the companions discussed here.
+The same code ran on 24 known planets that the search finds with scores close to those of the nine, and on 12 of its signals that follow-up observers have marked as false positives (Table~\ref{tab:controls}). \ControlSentence{} Of the 21 other planets, 3 count as survivors and 18 as unproven, 15 of them because no unseen sector exists. Check~3 therefore rests on 7 known planets, none of which fails it. The false positive that passes is NGTS~J0930$-$18, a star of 85 Jupiter masses with the size of a giant planet. No light curve can tell the two apart, but such an object is about five times larger than the companions discussed here.
 
 \begin{deluxetable}{lcc}
 \tablecaption{Controls that fail each check\label{tab:controls}}
@@ -107,7 +107,7 @@ The same code ran on 24 known planets that the search finds with scores close to
 \startdata
 \input{controls}
 \enddata
-\tablecomments{Checks 2, 9, 10 and 12 were not run on the controls.}
+\tablecomments{Out of the objects on which the check could be run. Checks 2, 9, 10 and 12 were not run on the controls.}
 \end{deluxetable}
 
 \subsection{Outcome}
@@ -172,7 +172,7 @@ The outer body is itself only a candidate. DR4 covers 5.2 years, less than its l
 
 \section{What this does not show}
 
-A survivor is a signal that these checks failed to kill. It is not a confirmed planet, for four reasons. The odds of check 11 rest on assumed populations of planets and binaries. No spectrum and no sharp image was taken for this work. Gaia excludes most companion stars (Section~\ref{sec:hidden}), not all of them. The nine signals were selected from 57,276 stars at scores where chance also produces signals, and the first comparison with unseen data helped to select six of them; for these six, check 3 is therefore not fully independent. And the search for earlier reports covers papers, ExoFOP, Zenodo and public code repositories that I could read by 25 December 2026. It covers neither private lists nor the full candidate tables of two recent papers (arXiv:2611.21758 and arXiv:2612.26493), which I could not open.
+A survivor is a signal that these checks failed to kill. It is not a confirmed planet, for four reasons. The odds of check 11 rest on assumed populations of planets and binaries. No spectrum and no sharp image was taken for this work. Gaia excludes most companion stars (Section~\ref{sec:hidden}), not all of them. The nine signals were selected from 57,276 stars at scores where chance also produces signals, and the first comparison with unseen data helped to select six of them; for these six, check 3 is therefore not fully independent. And the search for earlier reports covers papers, ExoFOP, Zenodo and public code repositories that I could read by 25 December 2026. It does not cover private lists, nor the full table of a recent search of the first 26 sectors (arXiv:2611.21758), of which ten rows out of 525 are public so far.
 
 \section{Conclusion}
 
@@ -180,13 +180,14 @@ A network that reads raw light curves finds more simulated planets around red dw
 
 \section*{Data and code}
 
-The code, the trained networks, the protocol written before the checks and the tables behind every number are in the repository \texttt{red-dwarf-planet-finder} [to be made public with the paper]. The light curves and pixels are public at the Mikulski Archive for Space Telescopes.
+The code, the trained networks, the protocol written before the checks and the tables behind every number are archived in the same Zenodo record as this text. The light curves and pixels are public at the Mikulski Archive for Space Telescopes.
 
 \section*{Use of artificial intelligence}
 
-The code, the analysis and the first draft of this text were written by Claude (Anthropic) at the request of the author, who is responsible for the content.
+The code, the analysis and the first draft of this text were written by Claude (Anthropic), which worked on its own for most of the project, at my request. The results can be checked without trusting it. The data are public. The test and the checks were written down before they were run, and the checks were tried on known planets and known false positives. The tests shipped with the code recompute the main numbers from the raw tables. A second reading of all the code, also by Claude, found 21 errors; they are corrected, or listed in the file \texttt{docs/plan.md} where a correction would have changed the frozen search, and none changes a verdict. [To be completed by the author: what I read, reran or checked myself.] I am responsible for the content.
 
 \begin{acknowledgments}
+\nolinenumbers
 This paper uses data collected by the TESS mission, obtained from MAST at the Space Telescope Science Institute, data of the Gaia mission of the European Space Agency, processed by the Gaia Data Processing and Analysis Consortium, the Digitized Sky Survey, images of the Zwicky Transient Facility at the 48-inch Samuel Oschin Telescope, obtained from the NASA/IPAC Infrared Science Archive, and the Exoplanet Follow-up Observation Program website, operated by the California Institute of Technology under contract with NASA.
 \end{acknowledgments}
 

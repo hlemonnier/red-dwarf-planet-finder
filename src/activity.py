@@ -1,4 +1,4 @@
-"""How active each star is: scatter of the flux averaged over 3 hours, against what pure white noise would give; and flares per day."""
+"""How active each star is: scatter of the flux averaged over 3 hours, against what pure white noise would give."""
 
 import numpy as np, pandas as pd, warnings
 
@@ -15,15 +15,7 @@ def part(a):
     m = np.where(n >= 9, np.nanmean(g, 2), np.nan)
     q = np.nanpercentile(m, [5, 95], axis=1)
     amp = (q[1] - q[0]) / 2
-    d = (
-        F - np.repeat(np.nanmedian(g, 2), 18, 1)[:, : F.shape[1]]
-        if False
-        else F[:, :4194] - np.repeat(np.nanmedian(g, 2), 18, 1)
-    )
-    fl = np.nansum((d[:, 1:] > 5 * s[:, None]) & (d[:, :-1] > 5 * s[:, None]), 1) / (
-        np.isfinite(F).sum(1) / 144
-    )
-    return pd.DataFrame(dict(noise=s, amp=amp, act=amp / (1.645 * s / 18**0.5), flare=fl))
+    return pd.DataFrame(dict(noise=s, amp=amp, act=amp / (1.645 * s / 18**0.5)))
 
 
 if __name__ == "__main__":

@@ -64,14 +64,23 @@ method  rank  score  period_d  transit_btjd  hours  depth_ppm  transits
     gp     1   10.9   5.30742      1818.990    0.7     2878.0        13
 ```
 
+To see a signal with none of this project's methods, `simple_look.py` takes NASA's light curves, removes a running median and stacks the predicted transits:
+
+```bash
+python src/simple_look.py 155565608 3.903733 3647.5400 look.png
+```
+
+The dip shows for the three survivors: 258 ppm against a scatter of 47 for TIC 155565608, 2,401 against 280 for TIC 34518642 (`1.168170 3375.360`) and 279 against 59 for TIC 220473814 (`4.879206 3139.142`).
+
 ## What the numbers do not show
 
 - **At a 1% false alarm rate the lead is not proven:** 32.4% against 30.8% for the Gaussian process, 95% interval of the difference −0.9 to +6.1 points. If stars with known signals stay in the control sample, the Gaussian process is slightly ahead, also within chance.
-- **On the 272 known candidates of the sample the two tie:** each finds 257, the running median 243.
+- **On the 272 known candidates of the sample the two tie:** each finds 257, the running median 234, each above its own threshold at 5% false alarms.
 - **The main number changed once.** The plan first compared the methods at 1%. It moved to 5% after the 400-star pilot and before the final test ([`docs/plan.md`](docs/plan.md)).
 - **The threshold of the blind search was lowered after the test,** from 11.6 to 7.1, by leaving out control stars where NASA reports the same signal. The nine signals above score between 7.3 and 8.4, so none passes the planned threshold.
 - **The vetting rules were tuned on 255 official candidates,** of which they keep 233. Twenty signals were rejected by eye, without a second reader.
-- **"In no source checked" is not "new".** Papers, ExoFOP, Zenodo and the public code of about fifteen other searches were read. The candidate table of [arXiv 2612.26493](https://arxiv.org/abs/2612.26493) and most of the table of [NEMESIS II](https://arxiv.org/abs/2611.21758) were not.
+- **"In no source checked" is not "new".** Papers, ExoFOP, Zenodo and the public code of about fifteen other searches were read. Most of the table of [NEMESIS II](https://arxiv.org/abs/2611.21758) is not public yet.
+- **Three checks of the plan were measured but reject nothing at this stage:** the position of the star during the transit, the sky background, and dates shared by several stars. The nine signals above went through the first two later, and none of them shares its dates with another star.
 - **One method of the checks was replaced after first results.** The first photometry of the unseen data lost known planets. The new one was judged on those planets, and the limits did not move. For six of the nine signals, some of the unseen data had already served to select them.
 - **Planets were injected after NASA's own processing,** so what that processing removes is not counted.
 
@@ -79,9 +88,9 @@ method  rank  score  period_d  transit_btjd  hours  depth_ppm  transits
 
 | Check | Script | Outcome |
 | --- | --- | --- |
-| Odd and even transits, second dip, depth by sector, spots, shared dates | `vet_all.py`, `select_c.py` | 533 of 1,818 signals pass |
+| Number of transits, depth, duration, odd and even transits, second dip, depth by sector, spots, seen by a classical method | `vet_all.py`, `select_c.py` | 533 of 1,818 signals pass |
 | Which star makes the dip, from the pixels | `pix_all.py` | 350 of 533 |
-| Same search on light curves cut in half-day blocks and shuffled | `scramble.py` | 69 real stars pass the rules, 8 shuffled ones |
+| Same search on light curves cut in half-day blocks and shuffled | `modal_search.py --scr`, `scramble.py` | On stars where NASA found nothing: 69 signals pass, against 8 in the shuffled data. On all stars: 533 against 154 |
 | Predicted dates, in full-frame data the search never read | `confirm.py` | all 18 known candidates deep enough to test are seen again |
 | Size and orbit | `fit.py` | 42 signals fitted |
 | Official lists | `catalog.py` | 18 of the 42 listed, 2 belong to a listed neighbour |
@@ -102,6 +111,9 @@ method  rank  score  period_d  transit_btjd  hours  depth_ppm  transits
 Scripts run from the root of the repository.
 
 ```bash
+python src/list_lc.py             # every light curve in NASA's bucket
+for i in 0 1 2 3; do python src/headers.py $i 4; done
+python src/sample.py              # the two tables that define the sample
 modal run src/modal_build.py      # 178,750 light curves
 modal run src/modal_pack.py       # two halves of the stars, 12 GB in all
 modal run src/modal_train.py --minutes 60 --tag final --folds 0,1 --over '{"K": 16, "lr": 0.002}'
@@ -114,3 +126,7 @@ modal run src/modal_search.py     # then the checks above
 The checks run on an ordinary computer: `src/ruleout/run_all.sh` goes from the downloads (about 25 GB) to the tables of the paper. The controls used 2 repeats of the odds instead of 5.
 
 The whole project cost 9.05 USD on Modal. The checks need the light curves in `data/pack`. The official lists (`data/cat`) are not included: `catalog.py` says which ones it reads. A few joins between the tables of the checks were made by hand and have no script. `modal_eval.py`, which launches the final test, was edited just before the test started, after its checksum was taken, so it is not among the frozen files.
+
+## Who did what, and licence
+
+Claude (Anthropic) wrote the code, ran the analysis and drafted the paper, at the request of Hugo Lemonnier. The code is under the [MIT licence](LICENSE); the paper, figures and tables are under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The light curves, pixels and catalogues belong to the TESS, Kepler, Gaia and ZTF archives.

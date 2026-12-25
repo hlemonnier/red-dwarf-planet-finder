@@ -5,6 +5,7 @@ import timing, unseen, fit, confirm, search_star, vet_all, numpy as np, pandas a
 import builtins
 
 vet_all.data = search_star.download  # the star's light curves from the public bucket
+vet_all.clock = search_star.CLOCK.get
 fit.range = lambda *a: builtins.range(1, 130) if a == (1, 99) else builtins.range(*a)
 NINE = timing.s[timing.s.kind == "nine"]
 

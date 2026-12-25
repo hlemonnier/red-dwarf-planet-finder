@@ -28,10 +28,11 @@ plt.rcParams.update(
 )
 
 
-def folded(F, t0, P, ep, D):
+def folded(F, t0, P, ep, D, clock=None):
+    """clock: true time of every bin (vet_all.clock), otherwise an even grid from the start of each sector"""
     T, Y, W, K = [], [], [], []
     for i in range(len(F)):
-        t = t0[i] + np.arange(F.shape[2]) * fold.DT
+        t = t0[i] + np.arange(F.shape[2]) * fold.DT if clock is None else clock[i]
         ph = vet.phase(t, P, ep)
         f = F[i, 0].astype(float)
         y = vet.flat(f, mask=np.abs(ph) < 0.75 * D)

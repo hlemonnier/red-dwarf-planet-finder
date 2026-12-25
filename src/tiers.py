@@ -44,7 +44,7 @@ def table():
             np.where(
                 no,
                 "C: not seen again",
-                np.where(f.score >= 8, "B: strong, no new data", "C: weak, no new data"),
+                np.where(f.score >= 8, "B: strong, no useful new data", "C: weak, no useful new data"),
             ),
         ),
     )

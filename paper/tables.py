@@ -119,7 +119,8 @@ name = {
     "13 companion": "13. Companion",
 }
 for c, n in name.items():
-    q = [f"{(C[C.kind == k][c] == 'fail').sum()} of {(C.kind == k).sum()}" for k in ("planet", "impostor")]
+    q = [C[(C.kind == k) & C[c].isin(["pass", "fail", "undecided"])][c] for k in ("planet", "impostor")]
+    q = [f"{(x == 'fail').sum()} of {len(x)}" for x in q]
     rows.append(" & ".join([n] + q))
 q = [
     f"{(C[C.kind == k].verdict == 'rejected').sum()} of {(C.kind == k).sum()}" for k in ("planet", "impostor")

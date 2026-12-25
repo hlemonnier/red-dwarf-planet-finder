@@ -4,7 +4,7 @@ import pathlib
 import pandas as pd
 import pytest
 
-import candidates, figures
+import candidates, figures, score
 
 ROOT = pathlib.Path(__file__).parents[1]
 
@@ -22,7 +22,11 @@ def test_recovery_at_5_percent():
 def test_known_candidates_tie():
     k = pd.read_parquet("data/known.parquet")
     assert len(k) == 272
-    assert {m: int((k[m] > 7).sum()) for m in ("net", "gp", "med")} == {"net": 257, "gp": 257, "med": 243}
+    assert {m: int((k[m] > t).sum()) for m, t in score.limits().items()} == {
+        "net": 257,
+        "gp": 257,
+        "med": 234,
+    }
 
 
 def test_candidate_table_is_up_to_date():

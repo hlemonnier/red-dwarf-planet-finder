@@ -19,7 +19,7 @@ def folded(tic):
     r = pd.read_parquet(paths.WORK + "out/refit.parquet").set_index("tic").loc[tic]
     D = fold.DUR[x.d] * fold.DT
     F, _, t0, _ = search_star.download(tic)
-    T, Y, W, _ = sheet.folded(F, t0, r.P, r.T0, D)
+    T, Y, W, _ = sheet.folded(F, t0, r.P, r.T0, D, search_star.CLOCK[tic])
     edges = np.linspace(-2.75 * D, 2.75 * D, 12)
     out = {}
     h, y, e = sheet.binned(T, Y, W, edges)
