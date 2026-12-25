@@ -20,13 +20,17 @@ WORK = f"{ROOT}/{paths.WORK}"
 
 
 def prepare(kinds):
-    import sheet, timing, transits
+    import ephemeris, fold, refit, search_star, sheet, timing
 
     K = pd.read_parquet(paths.READ)
     for _, x in timing.s[timing.s.kind.isin(kinds)].iterrows():
-        z = np.load(f"{paths.WORK}out/ab_{x.tic}.npz")
-        _, P, ep, D = transits.table(x)
-        T, Y, W, _k = sheet.folded(z["F"], z["t0"], P, ep, D)
+        D = fold.DUR[int(x.d)] * fold.DT
+        F, _, t0, _ = search_star.download(int(x.tic))
+        M = float(np.clip(x.RADIUS, 0.09, 0.65))
+        read = ephemeris.two_minute(int(x.tic))
+        when = ephemeris.measure(read + refit.new(x), x.P, x.ep, D, M, float(x.RADIUS), len(read))
+        P, ep = when["P"], when["T0"]
+        T, Y, W, _k = sheet.folded(F, t0, P, ep, D, search_star.CLOCK[int(x.tic)])
         g = np.abs(T) < 2.6 * D
         b = sheet.binned(T[g], Y[g], W[g], np.arange(-2.6 * D, 2.6 * D + 1e-9, max(D / 10, 5 / 1440)))
         np.savez(
@@ -94,6 +98,7 @@ def package(tic, ra, dec):
     from astropy.coordinates import SkyCoord
     from astropy.io import fits
     from astropy.table import Table
+    from astroquery.mast import Catalogs
 
     class Field:
         ROW_LIMIT = -1
@@ -113,11 +118,9 @@ def package(tic, ra, dec):
     lightkurve.search_tesscut = cutout
     import triceratops.triceratops as tr
 
-    catalogs = tr.Catalogs
-
     class ByPosition:
         def query_object(self, name, radius=None, catalog=None):
-            r = catalogs.query_region(SkyCoord(ra, dec, unit="deg"), radius=radius, catalog=catalog)
+            r = Catalogs.query_region(SkyCoord(ra, dec, unit="deg"), radius=radius, catalog=catalog)
             i = [j for j in range(len(r)) if int(r["ID"][j]) == tic][0]
             return r[[i] + [j for j in range(len(r)) if j != i]]  # the target comes first
 

@@ -2,6 +2,9 @@
 Writes results/candidates_22.csv."""
 
 import numpy as np, pandas as pd
+from astropy import units as u
+from astropy.coordinates import SkyCoord, get_body_barycentric
+from astropy.time import Time
 
 # who reported the same period on the same star before 2026-12-25, as far as the sources read show
 PUBLISHED = {
@@ -37,13 +40,36 @@ STATUS = [
 SET_ASIDE = {220473814: "GitHub eumemic/exoplanets, set aside (Oct 2026)"}
 
 
+def seen(t, ra, dec):
+    """when the Earth sees what happens at BTJD t (dates at the centre of mass of the solar system, up to 8 minutes apart), in UTC"""
+    t = Time(t + 2457000, format="jd", scale="tdb")
+    earth = get_body_barycentric("earth", t).xyz.to_value(u.lyr)
+    star = SkyCoord(ra, dec, unit="deg").cartesian.xyz.value
+    return (t - star @ earth * u.yr).utc.strftime("%Y-%m-%d %H:%M")
+
+
 def table():
     f = pd.read_parquet("data/fit.parquet")
     s = pd.read_parquet("data/targets.parquet").set_index("tic")
     g = pd.read_parquet("data/gaia_sum.parquet").drop_duplicates("tic").set_index("tic")
+    new = pd.read_csv("results/ruleout/parameters.csv").set_index("tic")
     out = []
     for x in pd.read_parquet("data/unlisted.parquet").itertuples():
         q = f[(f.tic == x.tic) & (abs(f.P0 / x.P - 1) < 0.01)].iloc[0]
+        if x.tic in new.index and abs(new.period_d[x.tic] / x.P - 1) < 0.01:
+            n = new.loc[x.tic]  # the nine signals were fitted again with the photometry of the unseen sectors
+            q = pd.Series(
+                dict(
+                    P=n.period_d,
+                    P_err=n.period_err_d,
+                    T0=n.transit_BJD - 2457000,
+                    T0_err=n.transit_err_d,
+                    Rp=n.radius_earth,
+                    Rp_lo=n.radius_err_minus,
+                    Rp_hi=n.radius_err_plus,
+                    insol=n.insolation_earth,
+                )
+            )
         ref = PUBLISHED.get(x.tic, "") or (TWO.get(x.tic, "") if x.P < 1 else "")
         k = 2 if ref else 1 if "nasa" in x.grp else 0
         t = q["T0"] + np.ceil((NOW - q["T0"]) / q.P) * q.P
@@ -73,12 +99,11 @@ def table():
                 "unseen_data_p_(0_means_below_0.001)": x.new_p,
                 "unseen_data_snr": round(x.new_S, 1),
                 "unseen_data_snr_expected": round(x.exp_S, 1),
-                "next_transit_utc": pd.Timestamp("1858-11-17") + pd.Timedelta(days=t + 56999.5),
+                "next_transit_utc": seen(t, s.RA_OBJ[x.tic], s.DEC_OBJ[x.tic]),
                 "tier": x.tier,
             }
         )
     d = pd.DataFrame(out)
-    d["next_transit_utc"] = d.next_transit_utc.dt.strftime("%Y-%m-%d %H:%M")
     d["o"] = d.status.map(STATUS.index)
     return d.sort_values(["o", "tier", "score_network"], ascending=[True, True, False]).drop(
         columns=["o", "tier"]
