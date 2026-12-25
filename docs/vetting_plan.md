@@ -1,0 +1,38 @@
+# Trying to rule out the nine signals
+
+Written on 25 December 2026, before any of the checks below was run on the nine signals. What was already known at that point: the results in `README.md`, the forward test on QLP light curves (`data/`, six of the nine), and what other people have posted on the same stars.
+
+The aim is to rule signals out. A signal that survives is still a candidate, never a planet.
+
+## Signals
+
+257433294 (5.345 d), 257484286 (6.195 d), 239585318 (1.984 d), 220473814 (4.879 d), 96202086 (15.795 d), 92350382 (12.881 d), 155565608 (3.904 d), 27305542 (2.142 d), 34518642 (1.168 d).
+
+## Controls
+
+- **Real planets:** the 24 confirmed or known planets of the official TOI list that the same search found with a score below 13.
+- **Impostors:** the 12 signals of our list that follow-up observers have since marked as false positives.
+
+The controls go through the same code with the same settings. They say how often each check rejects a real planet and how often it catches an impostor. They do not change the limits below.
+
+## Checks and limits
+
+1. **Already posted.** The same star with the same period, or a simple fraction of it, in a public source. This says who was first, not whether the signal is real.
+2. **Not a mix of other signals.** The transits of every other signal posted on the same star are masked. Fails if fewer than three transits are left, or if the signal-to-noise falls below 75% of what the remaining data should give.
+3. **Unseen data.** Sectors that the search never read, measured with our own photometry from the full-frame pixels (TESScut). The dates are fixed by the 2-minute data. The probability is the share of 1,000 wrong phases that do as well. Passes if p ≤ 0.01 and the depth agrees with the search within 3 sigma. Fails if p > 0.05 although the expected signal-to-noise is above 4, or if the depth disagrees by more than 3 sigma. Otherwise it is undecided.
+4. **Raw brightness.** The same transits in the raw aperture sum of the 2-minute pixels, without NASA's correction. Fails if the depth is below half of the corrected one by more than 2 sigma.
+5. **Which star.** One dip on one star, fitted to the difference images of all sectors at once with NASA's pixel response, for the target and for every Gaia star bright enough to make the dip. The noise comes from the same fit at wrong phases. Fails if another star is preferred by more than 2 sigma, passes if every star further than 10 arcseconds is excluded by 3 sigma, otherwise undecided.
+6. **Transit by transit.** Fails if one transit carries more than half of the signal when there are five or more, if the depths scatter more than chance allows (p < 0.01), or if the first and second halves of the data differ by more than 3 sigma.
+7. **Instrument.** Transits within half a day of a gap, within one duration of a thruster firing, or with a background jump are dropped. Fails if the signal-to-noise that is left falls below 75% of what the remaining data should give.
+8. **Two stars.** Fails if odd and even transits differ by more than 3 sigma, or if there is a second dip above 4 sigma. Gaia: RUWE above 1.4, or a solution as a double star, is a warning.
+9. **Background star.** Old photographic plates show the place where the star is today before it moved there. Fails if a star bright enough to make the dip sits there. Not tested if the star has moved by less than 4 arcseconds.
+10. **Chance.** The star's own data are cut in half-day blocks and shuffled 1,000 times, and searched again. Fails if p > 0.01.
+11. **Odds.** TRICERATOPS compares a planet with every kind of eclipsing pair. Fails if the false-positive probability is above 0.5, or the probability that a neighbour makes the dip is above 0.1.
+
+## Verdicts
+
+- **Rejected:** fails at least one check.
+- **Unproven:** fails none, but check 3 did not pass, or could not be made.
+- **Survivor:** fails none and passes check 3.
+
+Only a survivor that nobody has posted is prepared for ExoFOP as ours, and nothing is sent without approval. For a signal that others posted first, the credit is theirs.
