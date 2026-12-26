@@ -16,7 +16,7 @@
 \affiliation{Independent researcher}
 
 \begin{abstract}
-Spots and flares hide the transits of small planets, and most searches flatten the star's brightness before they look for dips. A neural network is trained to read the light curve with its spots and flares in place and to return, for every time and duration, the log-likelihood of a transit depth. These terms add up over transits, so the search for a period stays the classical one. On 3000 red dwarfs that no method had seen, each with one simulated planet, the network recovers 46.8\% of the planets at a 5\% false alarm rate, against 41.0\% for a Gaussian process fitted together with the transit. After more training on hotter stars, it recovers 58.1\% against 51.4\% on 296 FGK stars. At a 1\% rate the lead is not proven on red dwarfs and rests on few stars on the others. The network then searches 57,276 red dwarfs and 278,071 FGK stars observed at 2-minute cadence in sectors 1 to 109. Sixteen signals on no official list went through thirteen checks with written limits, tested on known planets and false positives of both kinds of stars. \AbstractOutcome{} The fourth data release of Gaia shows that something pulls on TIC~155565608, most likely a planet of \PullMass{} Jupiter masses on a wide orbit, and that TIC~178807399 is a pair of stars. None of these signals is a confirmed planet.
+Spots and flares hide the transits of small planets, and most searches flatten the star's brightness before they look for dips. Here a neural network reads the raw light curve and returns, at every time, the log-likelihood of a transit depth. On 3000 unseen red dwarfs with one simulated planet each, it recovers 46.8\% of the planets at a 5\% false alarm rate, against 41.0\% for a Gaussian process. After more training, it recovers 58.1\% against 51.4\% on 296 FGK stars. At a 1\% rate the lead is not proven on red dwarfs and rests on few stars on the others. The network then searches 57,276 red dwarfs and 278,071 FGK stars in TESS sectors 1 to 109. Sixteen signals on no official list went through thirteen checks with written limits. The checks reject all 24 known false positives tried, but also 2 of 24 known planets around red dwarfs and 9 of 24 around FGK stars. \AbstractOutcome{} Gaia DR4 shows that something pulls on TIC~155565608, most likely a planet of \PullMass{} Jupiter masses on a wide orbit, and that TIC~178807399 is a pair of stars. None of these signals is a confirmed planet.
 \end{abstract}
 
 \keywords{Exoplanet detection methods (489) --- Transit photometry (1709) --- M dwarf stars (982) --- K dwarf stars (876) --- Neural networks (1933)}
@@ -219,7 +219,7 @@ The outer body of TIC~155565608 is itself only a candidate. DR4 covers 5.2 years
 
 \begin{deluxetable}{lcccccccc}
 \tabletypesize{\scriptsize}
-\setlength{\tabcolsep}{2.5pt}
+\setlength{\tabcolsep}{1.6pt}
 \tablecaption{Hidden companion stars\label{tab:hidden}}
 \tablehead{\colhead{TIC} & \colhead{Passages} & \colhead{RVs} & \colhead{Image} & \colhead{Acceleration} & \colhead{$\sigma$} & \colhead{Left} & \colhead{FPP} & \colhead{FPP$_{\rm DR4}$}}
 \startdata
@@ -242,7 +242,7 @@ The code, the four trained networks, the protocols and the tables behind the num
 
 \section*{Acknowledgments}
 
-A generative AI, Claude (Anthropic), wrote the code, ran the analysis and drafted the text at the author's request. The author read the whole text, ran the tests shipped with the code, saw the three dips again with a script that uses none of the methods above (\texttt{src/simple\_look.py}), repeated the search on TIC~155565608, and is responsible for the content.
+A generative AI, Claude (Anthropic), wrote the code, ran the analysis and drafted the text at the author's request. The author read the whole text, ran the tests of the red dwarf part, saw the dips of its three survivors again with a script that uses none of the methods above (\texttt{src/simple\_look.py}), repeated the search on TIC~155565608, and is responsible for the content.
 
 This paper uses data collected by the TESS mission, obtained from MAST at the Space Telescope Science Institute, data of the Gaia mission of the European Space Agency, processed by the Gaia Data Processing and Analysis Consortium, the Digitized Sky Survey, images of the Zwicky Transient Facility at the 48-inch Samuel Oschin Telescope, obtained from the NASA/IPAC Infrared Science Archive, and the Exoplanet Follow-up Observation Program website, operated by the California Institute of Technology under contract with NASA.
 

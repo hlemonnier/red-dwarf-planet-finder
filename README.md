@@ -36,10 +36,10 @@ The checks and their limits are in [`docs/vetting_plan.md`](docs/vetting_plan.md
 
 | Star | Period (days) | Earth radii | Shuffles that do as well, of 1,000 | Chance of a false positive | With Gaia DR4 | Verdict | Note |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| TIC 408248459 | 9.539 | 2.3 | not run | 4% | 0.3% | running | A raw peak in the output of [jyoush](https://github.com/jyoush/TESS_Transit_Search). Another candidate of this star is known at 3.29 days |
-| TIC 806647328 | 5.891 | 2.2 | not run | 19% | 1.5% | running | Twin stars; which one is unknown. A raw peak in the output of [desenyon](https://github.com/desenyon/PlanetFinder) |
+| TIC 408248459 | 9.539 | 2.3 | 0 | 4% | 0.3% | survivor | A raw peak in the output of [jyoush](https://github.com/jyoush/TESS_Transit_Search). Another candidate of this star is known at 3.29 days |
+| TIC 806647328 | 5.891 | 2.2 | 0 | 19% | 1.5% | survivor | Twin stars; which one is unknown. A raw peak in the output of [desenyon](https://github.com/desenyon/PlanetFinder) |
 | TIC 263971927 | 4.340 | 1.5 | 0 | 10% | 0.8% | survivor | Found on no list |
-| TIC 178807399 | 5.985 | 1.7 | not run | 7% | 34.3% | running | Found on no list. The star is double: the planet has 1.7 Earth radii around the brighter star (66%) or about 3 around the fainter one (34%) |
+| TIC 178807399 | 5.985 | 1.7 | 0 | 7% | 34.3% | survivor | Found on no list. The star is double: the planet has 1.7 Earth radii around the brighter star (66%) or about 3 around the fainter one (34%) |
 | TIC 610481 | 7.767 | 2.5 | 0 | 22% | 0.4% | rejected | The chance that a neighbour makes the dip is 18%, above the limit of 10%, although the pixels exclude that star |
 | TIC 806647328 | 2.337 | 1.5 | not run | 14% | 2.3% | rejected | Its transits differ in depth more than chance allows |
 | TIC 233711812 | 2.928 | 0.8 | 15 | 6% | 0.9% | rejected | 15 of 1,000 shuffles do as well, above the limit of 10. Found on no list |
@@ -47,7 +47,7 @@ The checks and their limits are in [`docs/vetting_plan.md`](docs/vetting_plan.md
 | TIC 806647328 | 6.827 | 2.5 | not run | 6% | 0.3% | survivor | Posted before by the same two |
 
 - **Survivor:** passes the checks and is seen again in data that the search never read. **Unproven:** passes, but there is no such data, or too little. **Rejected:** fails a check.
-- **The same checks were run on controls.** @@CONTROLS@@
+- **The same checks were run on controls.** They reject all 24 known false positives, 12 of each kind of star. They also reject real planets by mistake: 2 of 24 around red dwarfs, and 9 of 24 around FGK stars. So an FGK signal that is rejected is not proven, rather than proven false.
 - **The chance of a false positive** comes from [TRICERATOPS](https://github.com/stevengiacalone/triceratops), which assumes that the dip is real. That is why it is low even for TIC 92350382, which is rejected. "With Gaia DR4" uses what Gaia says about companion stars, and leaves out the neighbours that the pixels exclude.
 - **The checks of the FGK stars are not blind.** The limits are the same, word for word, but earlier results of these signals were known, and all of them had been kept because they come back in data that the search never read ([`docs/vetting_plan_large.md`](docs/vetting_plan_large.md)).
 - **What a survivor still needs:** a spectrum and a sharp image, from a telescope on the ground. No light curve can replace them.

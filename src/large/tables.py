@@ -120,7 +120,13 @@ if __name__ == "__main__":
     q = pd.concat([q, verdicts(q)], axis=1)
     q["depth_ppm"] = q.dep * 1e6
     names = dict(
-        P="period_d", ep="date_btjd", nt="transits", nsec="sectors", rp="radius_earth", nasa="in_nasa_search"
+        P="period_d",
+        ep="date_btjd",
+        nt="transits",
+        nsec="sectors",
+        sectors="depth_by_sector",
+        rp="radius_earth",
+        nasa="in_nasa_search",
     )
     names = dict(tic="tic", **names)
     keep = [*names.values(), "S", "depth_ppm", "in_raw_lists", *[c for c in q if c.startswith("unread_")]]
@@ -135,34 +141,34 @@ if __name__ == "__main__":
     back = tested[tested.unread_p < CHANCE]
     limits = back[(back.unread_gain >= GAIN) & (back.unread_depth_diff_sigma.abs() < DEPTH)]
     left = back[back.verdict.str.startswith("candidate")]
+    looked = back[back.verdict.str.startswith("candidate") | back.detail.str.startswith("check")]
     f = [
         (
-            "stars searched",
             len(sun),
-            f"and {len(stars) - len(sun):,} red dwarfs again, to read sectors 97 and 98 whole",
+            "stars searched",
+            f"{int(lc.tic.isin(sun).sum()):,} light curves; {len(stars) - len(sun):,} red dwarfs were read again for sectors 97 and 98",
         ),
-        ("light curves", int(lc.tic.isin(sun).sum()), "2-minute data of TESS, sectors 1 to 109"),
+        (len(s), "signals with a score of 7 or more", "each star's strongest, then the next ones without it"),
         (
-            "signals with S of 7 or more",
-            len(s),
-            "strongest peak of each star, then the further ones after removing it",
+            len(r),
+            "pass the automatic rules",
+            f"{len(p)} of them are confirmed planets, on {p.tic.nunique()} stars",
         ),
-        ("pass the automatic rules", len(r), "docs/plan_large.md"),
-        ("of these, confirmed planets", len(p), f"on {p.tic.nunique()} stars"),
-        ("on no official list", len(q), "planets, TOI, CTOI, eclipsing binaries"),
-        ("on the right star in the pixels", len(on_star), "amendment 3"),
+        (len(q), "on no official list", "planets, TOI, CTOI, eclipsing binaries"),
+        (len(on_star), "on the right star, from the pixels", "amendment 3"),
         (
-            "reported by nobody",
             len(new),
+            "reported by nobody",
             "papers, Zenodo, GitHub; raw lists that kept every peak do not count",
         ),
-        ("with the shape of a transit", len(planet_like), "amendment 5"),
-        ("with unread sectors", len(tested), ""),
-        ("reappear in unread sectors", len(back), "less than 1 wrong phase in 1,500 does as well"),
-        ("pass the three limits of the unread test", len(limits), "amendment 6"),
-        ("candidates left after the checks", len(left), "none is a confirmed planet"),
+        (len(planet_like), "with the shape of a transit", "amendment 5"),
+        (len(tested), "with usable sectors that the search never read", ""),
+        (len(back), "come back there", "less than 1 wrong phase in 1,500 does as well"),
+        (len(limits), "within the limits of that test", "amendment 6"),
+        (len(looked), "after a close look at each star", ""),
+        (len(left), "after the thirteen checks", "none is a confirmed planet"),
     ]
-    f = pd.DataFrame(f, columns=["step", "number", "note"])
+    f = pd.DataFrame(f, columns=["left", "step", "note"])
     f.to_csv(paths.RESULTS + "funnel.csv", index=False)
     print(f.to_string())
     print(q.groupby(["verdict", "detail"]).size().to_string())

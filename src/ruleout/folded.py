@@ -11,7 +11,7 @@ import figures as style, fit, fold, search_star, sheet, stars, timing, unseen
 # star, and the start of its period where it has several signals
 ORDER = "155565608 34518642 27305542 220473814 96202086 92350382 257433294 257484286 239585318"
 if stars.LARGE:  # survivors, then rejected signals, then those that others had posted
-    ORDER = "408248459 806647328_5.8 263971927 178807399 610481 806647328_2.3 233711812 806647328_2.8 806647328_6.8"
+    ORDER = "408248459 806647328_5.8 178807399 263971927 610481 806647328_2.3 233711812 806647328_2.8 806647328_6.8"
 SEARCH, NEW = "#4d4d4d", style.BLUE
 plt.rcParams["axes.grid"] = False
 

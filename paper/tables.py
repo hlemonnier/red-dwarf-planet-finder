@@ -144,6 +144,4 @@ rows.append(" & ".join([r"\hline Any of them"] + [f"{(x == 'rejected').sum()} of
 write("controls", rows)
 
 d = pd.read_csv("results/large/funnel.csv")
-d = d[~d.step.isin(["light curves", "of these, confirmed planets"])]
-steps = d.step.str.replace("with S of 7 or more", "with a score of 7 or more")
-write("funnel", [f"{n:,}".replace(",", r"\,") + f" & {text}" for n, text in zip(d.number, steps)])
+write("funnel", [f"{n:,}".replace(",", r"\,") + f" & {text}" for n, text in zip(d.left, d.step)])

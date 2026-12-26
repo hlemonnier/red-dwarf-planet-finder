@@ -47,14 +47,14 @@ def test_recovery_on_296_stars(false_alarms, found):
 
 
 def test_funnel_follows_from_the_unlisted_signals():
-    u, f = table("unlisted"), table("funnel").set_index("step").number
+    u, f = table("unlisted"), table("funnel").set_index("step").left
     assert len(u) == f["on no official list"]
-    assert u.verdict.str.startswith("candidate").sum() == f["candidates left after the checks"]
+    assert u.verdict.str.startswith("candidate").sum() == f["after the thirteen checks"]
     left = u[(u.unread_p < 1 / 1500) & ~u.detail.isin(["tables", "JSON files"])]
-    assert len(left) == f["reappear in unread sectors"]
+    assert len(left) == f["come back there"]
     passes = (left.unread_gain >= 1.5) & (left.unread_depth_diff_sigma.abs() < 3)
-    assert passes.sum() == f["pass the three limits of the unread test"]
-    assert len(table("recovered_planets")) == f["of these, confirmed planets"]
+    assert passes.sum() == f["within the limits of that test"]
+    assert len(table("recovered_planets")) == 968
 
 
 def test_listed_and_weaker_signals_on_unread_sectors():
