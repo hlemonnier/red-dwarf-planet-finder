@@ -10,7 +10,7 @@ from astropy.wcs import WCS
 
 H = paths.WORK
 s = pd.read_parquet(paths.SIGNALS)
-s = s[s.kind == paths.NEW]
+s = s[s.kind.isin(paths.CHECKED)]
 V = ["poss1_red", "poss1_blue", "poss2ukstu_blue", "poss2ukstu_red", "poss2ukstu_ir"]
 out = []
 gd = []

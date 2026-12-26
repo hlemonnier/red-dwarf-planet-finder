@@ -14,6 +14,7 @@ import archives, paths
 import numpy as np, pandas as pd, requests
 from numba import njit, prange
 from scipy.optimize import minimize
+from stars import mass
 
 JUPITER = 1 / 1047.57
 SEEN = pd.read_csv("results/ruleout/gaia_completeness.csv")  # made with the first signals, valid for all stars
@@ -372,8 +373,7 @@ if __name__ == "__main__":
     todo = [int(x) for x in sys.argv[1].split(",")] if len(sys.argv) > 1 else S.index[S.kind == paths.NEW]
     rows = []
     for tic in todo:
-        mass = stars.mass(S.loc[tic])
-        star = Star(k.loc[tic], mass)
+        star = Star(k.loc[tic], mass(S.loc[tic]))
         sub, base = substellar(star)
         d = stars(star, base)
         d.to_parquet(f"{paths.WORK}out/hidden_{tic}.parquet")

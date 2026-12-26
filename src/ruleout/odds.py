@@ -1,6 +1,7 @@
 """Check 11: the odds of a planet against every kind of eclipsing pair, with TRICERATOPS (Giacalone et al. 2021).
 
 usage: odds.py prepare KIND,KIND   then   odds.py run TIC DRAWS REPEATS   then, after hidden.py,   odds.py gaia TIC DRAWS REPEATS
+       odds.py pair TIC DRAWS REPEATS
 
 "prepare" folds the light curves and downloads two cutouts and the Gaia field of each star. "run" needs `pip install triceratops`.
 The package looks names up on a server and asks ESA for the Gaia field. Here the star is found by position and the field comes from
@@ -8,7 +9,9 @@ MAST, so that both work behind a restricted network. The odds are computed twice
 that which_star.py excludes by 3 sigma and without the companions that Gaia would have seen.
 
 "gaia" computes them once more with what hidden.py found: the chance of a companion star of each mass is multiplied by the share of
-its orbits that Gaia DR4 leaves. Where the speeds exclude any star at the period of the signal, the target is not a pair itself."""
+its orbits that Gaia DR4 leaves. Where the speeds exclude any star at the period of the signal, the target is not a pair itself.
+
+"pair" is for TIC 178807399, whose second star Gaia DR4 resolves: that star takes the place of the companions that the package draws."""
 
 import contextlib, glob, io, json, os, pickle, re, sys, time, types, warnings, zipfile
 import paths
@@ -153,7 +156,22 @@ def use_hidden(tic):
     ml.lnprior_background = lambda n, x: background(n, np.interp(x, contrasts, seps))
 
 
-def run(s, draws, repeats, gaia=False):
+PAIRS = {178807399: 0.42}  # mass of the second star, from its absolute magnitude in G (9.6), like GJ 411 and GJ 436
+
+
+def use_known(mass, primary):
+    """the target has one companion, of this mass, and no star stands behind it"""
+    import triceratops.marginal_likelihoods as ml
+    from triceratops.funcs import flux_relation
+
+    dt = -2.5 * np.log10(flux_relation(np.array([mass])) / flux_relation(np.array([primary])))[0]
+    ml.limiting_separation = lambda magnitudes, files: np.abs(magnitudes[0])
+    ml.lnprior_bound_TP = ml.lnprior_bound_EB = lambda M, plx, x: -0.5 * ((x - dt) / 0.15) ** 2
+    ml.lnprior_background = lambda n, x: np.full(np.shape(x), -np.inf)
+    return dt
+
+
+def run(s, draws, repeats, mode="run"):
     import starpix
 
     tic, name = int(s.tic), paths.name(s.tic, s.P)
@@ -181,7 +199,10 @@ def run(s, draws, repeats, gaia=False):
     left = test[test.z_star < 3]  # Gaia neighbours that the pixels do not exclude
     out = {}
     tags = ("all neighbours", "after the pixel test and Gaia")
-    alone = False
+    gaia, alone, single = mode == "gaia", False, []
+    if mode == "pair":
+        tags, single = ("with the known companion",), ["TP", "EB", "EBx2P"]
+        print("companion fainter by", use_known(PAIRS[tic], float(t.stars.mass[0])), "in T")
     if gaia:
         tags = ("with the hidden companions of Gaia DR4",)
         use_hidden(tic)
@@ -215,13 +236,13 @@ def run(s, draws, repeats, gaia=False):
                     **kw,
                 )
             q = t.probs.prob.to_numpy(float).copy()
-            if alone:
-                q[(t.probs.ID.astype(int) == tic) & t.probs.scenario.isin(["EB", "EBx2P"])] = 0
+            if alone or single:
+                q[(t.probs.ID.astype(int) == tic) & t.probs.scenario.isin(single or ["EB", "EBx2P"])] = 0
                 q /= q.sum()
             mine = t.probs.ID.astype(int) == tic
             fpp.append(1 - float(q[mine & t.probs.scenario.isin(["TP", "PTP", "DTP"])].sum()))
             nfpp.append(float(q[~mine].sum()))
-            if not alone:
+            if not (alone or single):
                 assert abs(fpp[-1] - float(t.FPP)) < 1e-3, (fpp[-1], float(t.FPP))
             prob = prob + q / repeats
         top = t.probs[["ID", "scenario"]].assign(prob=prob).sort_values("prob", ascending=False).head(5)
@@ -237,7 +258,7 @@ def run(s, draws, repeats, gaia=False):
             f"FPP {np.mean(fpp):.4f} +- {np.std(fpp):.4f}, NFPP {np.mean(nfpp):.4f}",
             out[tag]["top"],
         )
-    f = f"{WORK}out/odds{'_gaia' * gaia}_{name}.json"
+    f = f"{WORK}out/odds{'' if mode == 'run' else '_' + mode}_{name}.json"
     json.dump(dict(depth=depth, odds=out), open(f, "w"))
 
 
@@ -248,4 +269,4 @@ if __name__ == "__main__":
         signals = pd.read_parquet(ROOT / paths.SIGNALS)
         for _, s in signals[signals.tic == int(sys.argv[2])].iterrows():
             os.chdir(ROOT)
-            run(s, int(sys.argv[3]), int(sys.argv[4]), sys.argv[1] == "gaia")
+            run(s, int(sys.argv[3]), int(sys.argv[4]), sys.argv[1])

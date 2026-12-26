@@ -1,4 +1,4 @@
-"""Folded transits of the nine signals: the light curves that the search read, those it never read, and the fitted planet."""
+"""Folded transits of the signals: the light curves that the search read, those it never read, and the fitted planet."""
 
 import paths
 import matplotlib
@@ -9,6 +9,8 @@ import numpy as np, pandas as pd
 import figures as style, fit, fold, search_star, sheet, stars, timing, unseen
 
 ORDER = [155565608, 34518642, 27305542, 220473814, 96202086, 92350382, 257433294, 257484286, 239585318]
+if stars.LARGE:
+    ORDER = [263971927, 408248459, 178807399, 233711812, 610481, 806647328]
 SEARCH, NEW = "#4d4d4d", style.BLUE
 plt.rcParams["axes.grid"] = False
 
@@ -26,11 +28,17 @@ def folded(tic, P=None):
     out["search"] = pd.DataFrame(dict(h=24 * h, y=100 * y, e=100 * e))
     t, y, w = [], [], []
     for q in unseen.load(x, True):
-        p = (q["time"] - r.T0 + r.P / 2) % r.P - r.P / 2
-        k = np.abs(p) < 2.75 * D
-        t.append(p[k])
-        y.append(q["flux"][k])
-        w.append(np.full(k.sum(), 1 / np.median(np.abs(q["flux"])) ** 2 / 1.4826**2))
+        s = 1.4826 * np.median(np.abs(q["flux"]))
+        n = np.round((q["time"] - r.T0) / r.P)
+        p = q["time"] - r.T0 - n * r.P
+        for one in np.unique(n):
+            k = (n == one) & (np.abs(p) < 2.75 * D)
+            off = k & (np.abs(p) > 0.75 * D)
+            if off.sum() > 4 and np.std(q["flux"][off]) > 3 * s:
+                continue  # a glitch of the instrument
+            t.append(p[k])
+            y.append(q["flux"][k])
+            w.append(np.full(k.sum(), s**-2))
     if t:
         t, y, w = map(np.concatenate, (t, y, w))
         i = np.digitize(t, edges) - 1
@@ -50,8 +58,8 @@ def folded(tic, P=None):
     return out, (24 * g, 100 * m), r
 
 
-def panel(ax, tic, title=True):
-    d, (g, m), r = folded(tic)
+def panel(ax, tic, P=None, title=True):
+    d, (g, m), r = folded(tic, P)
     ax.axhline(0, color="#bfbfbf", lw=1, zorder=0)
     ax.plot(g, m, color="#bfbfbf", lw=2, zorder=1)
     w = d["search"].h.diff().median()
@@ -90,10 +98,13 @@ def upload(tic):
 
 
 def figure(tics, path, cols=3):
-    rows = int(np.ceil(len(tics) / cols))
+    """one panel per signal, the new ones first where a star has several"""
+    s = timing.s[timing.s.kind.isin(paths.CHECKED)]
+    each = [(x.tic, x.P) for t in tics for x in s[s.tic == t].sort_values("kind", ascending=False).itertuples()]
+    rows = int(np.ceil(len(each) / cols))
     fig, axes = plt.subplots(rows, cols, figsize=(3.5 * cols, 2.7 * rows + 0.5), squeeze=False)
-    for ax, t in zip(axes.flat, tics):
-        panel(ax, t)
+    for ax, signal in zip(axes.flat, each):
+        panel(ax, *signal)
     for ax in axes[-1]:
         ax.set_xlabel("hours from mid-transit")
     for ax in axes[:, 0]:
@@ -104,8 +115,9 @@ def figure(tics, path, cols=3):
 
 
 if __name__ == "__main__":
-    import exofop
-
     figure(ORDER, paths.RESULTS + "transits.png")
-    for r in exofop.rows():
-        upload(int(r["target"][3:-3]))
+    if not stars.LARGE:
+        import exofop
+
+        for r in exofop.rows():
+            upload(int(r["target"][3:-3]))
