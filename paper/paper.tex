@@ -1,5 +1,7 @@
 \documentclass[twocolumn]{aastex631}
 \usepackage{amsmath}
+% end the column early rather than leave a heading alone at its bottom
+\newcommand{\needspace}[1]{\par\vskip 0pt plus #1\penalty-250\vskip 0pt plus -#1}
 \shorttitle{Planets in raw TESS light curves}
 \shortauthors{Lemonnier}
 \input{numbers}
@@ -81,6 +83,7 @@ In all these tests the planets were added after NASA's own processing. What that
 \caption{Share of 3000 simulated planets that each method finds at a 5\% false alarm rate, by planet radius.\label{fig:recovery}}
 \end{figure}
 
+\needspace{8\baselineskip}
 \section{Two searches}\label{sec:search}
 
 \subsection{57,276 red dwarfs}
@@ -91,6 +94,7 @@ The blind search keeps signals with at least three transits and a score above 7.
 
 To count false alarms, the light curve of every star was cut in half-day blocks, the blocks were shuffled inside each sector, and the same search and the same tests were run. Real dips, flares and glitches stay, but nothing can repeat at a fixed period except by chance. On stars for which NASA's own search reports nothing, 69 signals pass the automatic tests, against 8 in the shuffled data. Over all stars the numbers are 533 and 154, because the deep dips of known planets and binaries often line up by chance once shuffled. Check~10 below therefore repeats this experiment 1000 times for each signal on its own star. Shuffling also destroys effects that repeat, such as spots, so it does not count those. After a look at each light curve and a first comparison with unseen data, 22 signals on no official list were left. By 25 December 2026 others had already reported 13 of them, on Zenodo, arXiv, GitHub, ExoFOP or their own site. The other nine are the first signals of the next section.
 
+\needspace{8\baselineskip}
 \subsection{278,071 FGK stars}
 
 This search read sectors 97 and 98 in full. Table~\ref{tab:funnel} follows its signals down to the last ones. The automatic rules are those of the first search, with one more against variable stars, set on known planets. The pixels then tell whether the dip is on the star; the limits of this step keep 71 of 80 known planets. The comparison with earlier reports was wider this time: beside the official lists, 545,704 signals from papers, Zenodo, GitHub and personal sites were compared by period and date. The search also found 968 confirmed planets without being told about them.
@@ -170,7 +174,7 @@ Table~\ref{tab:checks} gives the result of every check and Figure~\ref{fig:trans
 \startdata
 \input{checks}
 \enddata
-\tablecomments{Unseen S/N: signal-to-noise ratio in sectors that the search never read, with the expected value in parentheses; $p$: share of wrong phases that do as well. Star: by how many $\sigma$ the least excluded neighbor is disfavored. 2nd dip: strongest second dip in $\sigma$. $M_{\max}$: heaviest companion on this orbit, in Jupiter masses, that Gaia DR4's radial velocities allow at $3\sigma$, for stars bright enough. Shuffles: how many of 1000 shuffled versions reach the score. FPP and NFPP: false positive probabilities, with every neighbor kept. Columns 2 to 13: outcome of each check (y pass, \textbf{n} fail, ? undecided, -- not possible). In each half, the last \Nothers{} (red dwarfs) and two (FGK stars) signals had been reported as candidates by others.}
+\tablecomments{Unseen S/N: signal-to-noise ratio in sectors that the search never read, with the expected value in parentheses; $p$: share of wrong phases that do as well. Star: by how many $\sigma$ the least excluded neighbor is disfavored. 2nd dip: strongest second dip in $\sigma$. $M_{\max}$: heaviest companion on this orbit, in Jupiter masses, that Gaia DR4's radial velocities allow at $3\sigma$, for stars bright enough. Shuffles: how many of 1000 shuffled versions reach the score. FPP and NFPP: false positive probabilities, with every neighbor kept. Columns 2 to 13: outcome of each check (y pass, \textbf{n} fail, ? undecided, -- not possible or not run). In each half, the last \Nothers{} (red dwarfs) and two (FGK stars) signals had been reported as candidates by others.}
 \end{deluxetable*}
 
 \OutcomeText{}

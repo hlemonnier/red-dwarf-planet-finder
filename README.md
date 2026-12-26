@@ -41,7 +41,7 @@ The checks and their limits are in [`docs/vetting_plan.md`](docs/vetting_plan.md
 | TIC 263971927 | 4.340 | 1.5 | 0 | 10% | 0.8% | survivor | Found on no list |
 | TIC 178807399 | 5.985 | 1.7 | 0 | 7% | 34.3% | survivor | Found on no list. The star is double: the planet has 1.7 Earth radii around the brighter star (66%) or about 3 around the fainter one (34%) |
 | TIC 610481 | 7.767 | 2.5 | 0 | 22% | 0.4% | rejected | The chance that a neighbour makes the dip is 18%, above the limit of 10%, although the pixels exclude that star |
-| TIC 806647328 | 2.337 | 1.5 | not run | 14% | 2.3% | rejected | Its transits differ in depth more than chance allows |
+| TIC 806647328 | 2.337 | 1.5 | 17 | 14% | 2.3% | rejected | Its transits differ in depth more than chance allows, and 17 of 1,000 shuffles do as well, above the limit of 10 |
 | TIC 233711812 | 2.928 | 0.8 | 15 | 6% | 0.9% | rejected | 15 of 1,000 shuffles do as well, above the limit of 10. Found on no list |
 | TIC 806647328 | 2.861 | 2.2 | not run | 7% | 0.4% | survivor | Posted before by NASA's search and [ExoMiner++](https://zenodo.org/records/17707413) |
 | TIC 806647328 | 6.827 | 2.5 | not run | 6% | 0.3% | survivor | Posted before by the same two |
