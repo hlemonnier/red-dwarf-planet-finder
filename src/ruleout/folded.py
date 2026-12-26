@@ -8,9 +8,10 @@ import matplotlib.pyplot as plt
 import numpy as np, pandas as pd
 import figures as style, fit, fold, search_star, sheet, stars, timing, unseen
 
-ORDER = [155565608, 34518642, 27305542, 220473814, 96202086, 92350382, 257433294, 257484286, 239585318]
-if stars.LARGE:
-    ORDER = [263971927, 408248459, 178807399, 233711812, 610481, 806647328]
+# star, and the start of its period where it has several signals
+ORDER = "155565608 34518642 27305542 220473814 96202086 92350382 257433294 257484286 239585318"
+if stars.LARGE:  # survivors, then rejected signals, then those that others had posted
+    ORDER = "408248459 806647328_5.8 263971927 178807399 610481 806647328_2.3 233711812 806647328_2.8 806647328_6.8"
 SEARCH, NEW = "#4d4d4d", style.BLUE
 plt.rcParams["axes.grid"] = False
 
@@ -80,11 +81,16 @@ def legend(fig, **kw):
     fig.legend(k, names, loc="upper left", ncols=3, frameon=False, **kw)
 
 
-def upload(tic):
+def upload(tic, period):
     """the light curve with the fitted transit that ExoFOP asks for with a new candidate"""
     fig, ax = plt.subplots(figsize=(6.5, 4.2))
-    panel(ax, tic, title=False)
-    x = pd.read_csv(paths.RESULTS + "parameters.csv").set_index("tic").loc[tic]
+    s = timing.s[timing.s.tic == tic]
+    panel(ax, tic, min(s.P, key=lambda p: abs(p - period)), title=False)
+    x = (
+        pd.read_csv(paths.RESULTS + "parameters.csv")
+        .query("tic == @tic and abs(period_d - @period) < 0.01")
+        .iloc[0]
+    )
     ax.set_title(
         f"TIC {tic}.01: period {x.period_d:.6f} d, transit at BJD {x.transit_BJD:.4f}, "
         f"depth {x.depth_ppm:.0f} ppm",
@@ -99,12 +105,10 @@ def upload(tic):
     plt.close(fig)
 
 
-def figure(tics, path, cols=3):
-    """one panel per signal, the new ones first where a star has several"""
+def figure(names, path, cols=3):
     s = timing.s[timing.s.kind.isin(paths.CHECKED)]
-    each = [
-        (x.tic, x.P) for t in tics for x in s[s.tic == t].sort_values("kind", ascending=False).itertuples()
-    ]
+    known = {paths.name(x.tic, x.P): (x.tic, x.P) for x in s.itertuples()}
+    each = [next(x for k, x in known.items() if k.startswith(n)) for n in names]
     rows = int(np.ceil(len(each) / cols))
     fig, axes = plt.subplots(rows, cols, figsize=(3.5 * cols, 2.7 * rows + 0.5), squeeze=False)
     for ax, signal in zip(axes.flat, each):
@@ -119,9 +123,8 @@ def figure(tics, path, cols=3):
 
 
 if __name__ == "__main__":
-    figure(ORDER, paths.RESULTS + "transits.png")
-    if not stars.LARGE:
-        import exofop
+    import exofop
 
-        for r in exofop.rows():
-            upload(int(r["target"][3:-3]))
+    figure(ORDER.split(), paths.RESULTS + "transits.png")
+    for r in exofop.rows(*exofop.SEARCHES[int(stars.LARGE)]):
+        upload(int(r["target"][3:-3]), float(r["period"]))

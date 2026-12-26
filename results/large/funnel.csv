@@ -1,12 +1,14 @@
-left,step
-278071,stars searched
-18558,signals with a score of 7 or more
-5352,pass the automatic rules
-1791,on no official list
-562,"on the right star, from the pixels"
-306,reported by nobody
-152,with the shape of a transit
-110,with usable sectors that the search never read
-13,come back there
-9,within the limits of that test
-5,after a close look at each star
+step,number,note
+stars searched,278071,"and 2,016 red dwarfs again, to read sectors 97 and 98 whole"
+light curves,775556,"2-minute data of TESS, sectors 1 to 109"
+signals with S of 7 or more,18558,"strongest peak of each star, then the further ones after removing it"
+pass the automatic rules,5352,docs/plan_large.md
+"of these, confirmed planets",968,on 884 stars
+on no official list,1791,"planets, TOI, CTOI, eclipsing binaries"
+on the right star in the pixels,562,amendment 3
+reported by nobody,306,"papers, Zenodo, GitHub; raw lists that kept every peak do not count"
+with the shape of a transit,152,amendment 5
+with unread sectors,110,
+reappear in unread sectors,12,"less than 1 wrong phase in 1,500 does as well"
+pass the three limits of the unread test,9,amendment 6
+candidates left after the checks,4,none is a confirmed planet

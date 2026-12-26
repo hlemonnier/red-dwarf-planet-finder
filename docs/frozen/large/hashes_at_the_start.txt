@@ -1,0 +1,18 @@
+5cd2bc0da5ebb4b90aa38a7b89e5310682e215114eb24789223e4527f7857cf5  plan_large.md
+aae75bcaf953dbaffe319a63defe136e0403e4cfcaf672c5dc0a18a8c7b8bc2b  stages.py
+b84a1fe71870ec5af9a69086199dae53609aed7df69588ec4faa18bf436d6399  fold2.py
+24159e11b249288b57679dc0b83711b639ec55e0609fbc820b44d9a68c9ff09c  lcfast.py
+013eb54b58939883b3253787feb0ce81b681f6121c482b2e18fcfe1acc9ff821  net.py
+
+# 2026-12-25 22:10 UTC: hashes at the start of the blind search. net.py (deep transits) and stages.py (downloader, share of deep transits) were changed before the training; vetrun.py, local.py added after the injection test, before any result of the blind search was read.
+5cd2bc0da5ebb4b90aa38a7b89e5310682e215114eb24789223e4527f7857cf5  plan_large.md
+301bcb035939cca14162d2e423bcf557ca82f39ac808904c8ac1f8a4a296ffaf  stages.py
+b84a1fe71870ec5af9a69086199dae53609aed7df69588ec4faa18bf436d6399  fold2.py
+24159e11b249288b57679dc0b83711b639ec55e0609fbc820b44d9a68c9ff09c  lcfast.py
+b5ec42831018c2406eaf3df7f0da5aab7a428e6eab25e84638097de09448e4cb  net.py
+2c6730ba1b8dcc82f594117382ff68b885df02676b4e9852f06581081532f779  vetrun.py
+f2f39f404d1103b2ff93fc5f11ad51992ec544d799d76b95753d8f6171984691  vet2.py
+5b5297d9915b23113e46750b0845fc343f3aad1f6584358972fe01cef16d6f64  durs.py
+c085ef9d1ba90113f4491c0f00d63b9e077a29cd6cdf44179a226ee3ae2411b7  local.py
+8bd2c70113efbd0e5c00dbdbee93fa145970cd9790cd5209cbac27f47f24c0ee  models/large_0.pt
+7e0e478c44b681308e066d6daaf7b25d5e8473c539b558bc4e8d59f5e1f42b5a  models/large_1.pt

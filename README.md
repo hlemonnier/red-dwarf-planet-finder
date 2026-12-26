@@ -6,7 +6,7 @@ Spots and flares hide the transits of small planets, above all around red dwarfs
 
 ![Planets found, by radius](docs/recovery.png)
 
-The network then searched 57,276 red dwarfs and 278,071 FGK stars. Sixteen signals that no official list has went through thirteen checks meant to rule them out, with written limits. **Eight of them are left as candidates that nobody had posted**, three around red dwarfs and five around hotter stars. Two more pass but wait for new data, and three are rejected. Other people had already posted the last three, of which two pass and one is rejected. **None is a confirmed planet.**
+The network then searched 57,276 red dwarfs and 278,071 FGK stars. Sixteen signals that no official list has went through thirteen checks meant to rule them out, with written limits. **Seven of them are left as candidates that nobody had posted**, three around red dwarfs and four around hotter stars. Two more pass but wait for new data, and four are rejected. Other people had already posted the last three, of which two pass and one is rejected. **None is a confirmed planet.**
 
 ![The nine signals of the red dwarfs, folded at their period](results/ruleout/transits.png)
 
@@ -36,15 +36,15 @@ The checks and their limits are in [`docs/vetting_plan.md`](docs/vetting_plan.md
 
 | Star | Period (days) | Earth radii | Shuffles that do as well, of 1,000 | Chance of a false positive | With Gaia DR4 | Verdict | Note |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| TIC 408248459 | 9.539 | 2.3 | ? | 4% | ? | running | A raw peak in the output of [jyoush](https://github.com/jyoush/TESS_Transit_Search). Another candidate of this star is known at 3.29 days |
-| TIC 806647328 | 5.891 | 2.2 | ? | 19% | ? | running | Twin stars; which one is unknown. A raw peak in the output of [desenyon](https://github.com/desenyon/PlanetFinder) |
-| TIC 263971927 | 4.340 | 1.5 | ? | 10% | ? | running | Found on no list |
-| TIC 178807399 | 5.985 | 1.7 | ? | 7% | ? | running | Found on no list. The star is double: the planet has 1.7 Earth radii around the brighter star (66%) or about 3 around the fainter one (34%) |
-| TIC 233711812 | 2.928 | 0.8 | ? | 6% | ? | running | Found on no list. The smallest and the least certain: its score is 6.1, below the main limit of 7 |
-| TIC 610481 | 7.767 | 2.5 | ? | 22% | ? | rejected | The chance that a neighbour makes the dip is 18%, above the limit of 10%, although the pixels exclude that star |
-| TIC 806647328 | 2.337 | 1.5 | ? | 14% | ? | rejected | Its transits differ in depth more than chance allows |
-| TIC 806647328 | 2.861 | 2.2 | ? | 7% | ? | running | Posted before by NASA's search and [ExoMiner++](https://zenodo.org/records/17707413) |
-| TIC 806647328 | 6.827 | 2.5 | ? | 6% | ? | running | Posted before by the same two |
+| TIC 408248459 | 9.539 | 2.3 | not run | 4% | 0.3% | running | A raw peak in the output of [jyoush](https://github.com/jyoush/TESS_Transit_Search). Another candidate of this star is known at 3.29 days |
+| TIC 806647328 | 5.891 | 2.2 | not run | 19% | 1.5% | running | Twin stars; which one is unknown. A raw peak in the output of [desenyon](https://github.com/desenyon/PlanetFinder) |
+| TIC 263971927 | 4.340 | 1.5 | 0 | 10% | 0.8% | survivor | Found on no list |
+| TIC 178807399 | 5.985 | 1.7 | not run | 7% | 34.3% | running | Found on no list. The star is double: the planet has 1.7 Earth radii around the brighter star (66%) or about 3 around the fainter one (34%) |
+| TIC 610481 | 7.767 | 2.5 | 0 | 22% | 0.4% | rejected | The chance that a neighbour makes the dip is 18%, above the limit of 10%, although the pixels exclude that star |
+| TIC 806647328 | 2.337 | 1.5 | not run | 14% | 2.3% | rejected | Its transits differ in depth more than chance allows |
+| TIC 233711812 | 2.928 | 0.8 | 15 | 6% | 0.9% | rejected | 15 of 1,000 shuffles do as well, above the limit of 10. Found on no list |
+| TIC 806647328 | 2.861 | 2.2 | not run | 7% | 0.4% | survivor | Posted before by NASA's search and [ExoMiner++](https://zenodo.org/records/17707413) |
+| TIC 806647328 | 6.827 | 2.5 | not run | 6% | 0.3% | survivor | Posted before by the same two |
 
 - **Survivor:** passes the checks and is seen again in data that the search never read. **Unproven:** passes, but there is no such data, or too little. **Rejected:** fails a check.
 - **The same checks were run on controls.** @@CONTROLS@@
@@ -89,7 +89,7 @@ To see a signal with none of this project's methods, `simple_look.py` takes NASA
 python src/simple_look.py 155565608 3.903728 3346.9483 look.png
 ```
 
-The dip shows for the eight survivors, some more clearly than others:
+The dip shows for the seven survivors, some more clearly than others:
 
 | Star | Period and date to type | Dip (ppm) | Scatter (ppm) |
 | --- | --- | --- | --- |
@@ -100,7 +100,6 @@ The dip shows for the eight survivors, some more clearly than others:
 | TIC 178807399 | `5.985249 3307.219` | 485 | 140 |
 | TIC 263971927 | `4.340432 2708.991` | 370 | 124 |
 | TIC 408248459 | `9.539228 3321.728` | 506 | 257 |
-| TIC 233711812 | `2.928340 2652.480` | 41 | 22 |
 
 ## What the numbers do not show
 
@@ -133,9 +132,10 @@ The first point is about both searches, the others about the red dwarfs.
 ## What is in the repository
 
 - `src/`: the network (`net.py`), the two classical methods (`gp.py`, `classic.py`), the period search (`fold.py`, `pipeline.py`) and the checks. `modal_*.py` build the data, train and search on [Modal](https://modal.com).
-- `data/models/`: the two trained networks. Each star is searched by the one trained on the other half of the sample.
+- `src/large/`: the search of the 278,071 FGK stars, with its own [README](src/large/README.md). `results/large/`: the tables behind its numbers.
+- `data/models/`: the two networks of each search. Each star is searched by the one trained on the other half of the sample.
 - `data/*.parquet`: the star list, the raw output of the final test, NASA's own signals and the table of each check. `results/`: the candidate table.
-- `src/ruleout/`: the thirteen checks in the order of the plan, and the search for hidden companions. `results/ruleout/`: their results.
+- `src/ruleout/`: the thirteen checks in the order of the plan, and the search for hidden companions. `results/ruleout/` and `results/ruleout_large/`: their results for the red dwarfs and for the FGK stars.
 - `docs/`: the plans written before the final test and before the checks, the log of the test, and the search code as it was frozen (`docs/frozen`).
 - `paper/`: the draft paper and the ExoFOP file, built from `results/`. `arxiv.sh` collects the sources for arXiv.
 
@@ -159,7 +159,7 @@ python src/fine_grid.py run 500 && python src/fine_grid.py score   # the test ag
 modal run src/modal_search.py     # then the checks above
 ```
 
-The checks run on an ordinary computer: `src/ruleout/run_all.sh` goes from the downloads (about 25 GB) to the tables of the paper.
+This is the search of the red dwarfs; the steps of the other one are in [`src/large/README.md`](src/large/README.md). The checks run on an ordinary computer: `src/ruleout/run_all.sh` goes from the downloads (about 25 GB) to the tables of the paper. With `SEARCH=large` in front, it does the same for the signals of the FGK stars.
 
 The whole project cost 9.05 USD on Modal. The checks need the light curves in `data/pack`. The official lists (`data/cat`) are not included: `catalog.py` says which ones it reads. A few joins between the tables of the checks were made by hand and have no script. `modal_eval.py`, which launches the final test, was edited just before the test started, after its checksum was taken, so it is not among the frozen files.
 

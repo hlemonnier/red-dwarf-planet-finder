@@ -86,3 +86,9 @@ Written after looking at about 80 pages of unlisted signals of the first half; t
 ## Amendment 8, 26 December 2026, 02:53 UTC, after 495 of the 2,669 weak signals
 
 Of 495 tested, 20 have a probability below 1/1,500, where chance alone gives 0.3. Seven of them pass the three limits. The third limit (1.5 times the best wrong phase) therefore sets aside mostly real signals. The limits stay as they are for the main list. The signals that miss only that limit go through the same later checks and are reported apart, as a second list. This was decided after seeing these 495 results.
+
+## Amendment 9, 26 December 2026, 10:35 UTC, after the result was delivered
+
+1. The list of weak signals of amendment 7 was drawn when 517 of the 632 finished shards existed, so 602 weak signals of the other shards were never tested. They get the same test with the same limits now (`src/large/weak_select.py`, `unread.py`). When this was written, 214 of them were done and 5 had a probability below 1/1,500; none had been looked at.
+2. Check 10 (shuffles) is made again for all seven signals in the same way, 1,000 shuffles without an early stop, in two versions: with the signal's own transits left in, as for the red dwarfs, and with them blanked, as amendment 1 says. The limits do not change: at most 10 of 1,000 for the first (docs/vetting_plan.md), at most 1 of 1,000 for the second (amendment 1). TIC 610481 is shuffled with sector 98 read whole; the earlier number used its first half only.
+3. The checks are also run on 24 confirmed planets and 12 known false positives of this search, drawn at random before any of their checks was made (`results/large/controls_draw.csv`).

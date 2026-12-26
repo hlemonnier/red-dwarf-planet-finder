@@ -2,9 +2,25 @@
 
 import json, os
 import paths
-import numpy as np, pandas as pd
+import numpy as np, pandas as pd, stars
 
 OUT = paths.WORK + "out/"
+
+
+def shuffles():
+    """how many of 1000 shuffled light curves reach the score of each signal, its own transits left in"""
+    if stars.LARGE:  # made by src/large/shuffle.py
+        q = pd.read_csv("results/large/shuffles.csv").query("own_transits == 'kept' and shuffles == 1000")
+        return pd.Series(q.as_strong.values, [paths.name(t, p) for t, p in zip(q.tic, q.period_d)])
+    s = pd.read_parquet(paths.SIGNALS)
+    s["name"] = [paths.name(t, p) for t, p in zip(s.tic, s.P)]
+    found = {x["name"]: f"{OUT}shuf_{x['name']}.parquet" for _, x in s.iterrows()}
+    d = {
+        k: (pd.read_parquet(f).S, s.score[s["name"] == k].iloc[0])
+        for k, f in found.items()
+        if os.path.exists(f)
+    }
+    return pd.Series({k: int((S >= limit).sum()) for k, (S, limit) in d.items() if len(S) >= 1000})
 
 
 def table(kind=paths.NEW):
@@ -76,10 +92,9 @@ def table(kind=paths.NEW):
             r["moved_arcsec"] = plates[plates.tic == tic].moved.max()
             # the pictures were judged by eye: plates.png
             r["9 background star"] = "pass" if r["moved_arcsec"] >= 4 else "not tested"
-            f = f"{OUT}shuf_{name}.parquet"
-            r["10 chance"] = "running"
-            if os.path.exists(f) and len(q := pd.read_parquet(f)) >= 1000:
-                r.update(shuffles_as_strong=int((q.S >= x.score).sum()), shuffle_p=(q.S >= x.score).mean())
+            r["10 chance"] = "running" if kind == paths.NEW else "not tested"
+            if name in (k := shuffles()).index:
+                r.update(shuffles_as_strong=int(k[name]), shuffle_p=k[name] / 1000)
                 r["10 chance"] = "fail" if r["shuffle_p"] > 0.01 else "pass"
         f = f"{OUT}odds_{name}.json"
         r["11 odds"] = "running"
@@ -127,6 +142,8 @@ if __name__ == "__main__":
     t = pd.concat([table(k) for k in paths.CHECKED])
     t.to_csv(paths.RESULTS + "verdicts.csv", index=False, float_format="%.5g")
     print(t.set_index("tic").T.to_string())
+    if not os.path.exists(f"{OUT}unseen_planet.parquet"):
+        raise SystemExit("the checks of the controls have not been run here")
     c = pd.concat([table(k).assign(kind=k) for k in ("planet", "impostor")])
     c.to_csv(paths.RESULTS + "controls.csv", index=False, float_format="%.5g")
     for k in [k for k in c if k[0].isdigit()]:

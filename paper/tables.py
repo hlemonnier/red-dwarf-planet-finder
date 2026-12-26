@@ -90,7 +90,7 @@ for V, _, _ in DATA.values():
                     f"{v.least_excluded_sigma:.1f}",
                     f"{v.second_dip_sigma:.1f}",
                     "--" if np.isnan(m) else f"{m:.{int(m < 10)}f}",
-                    f"{v.shuffles_as_strong:.0f}" if done else "...",
+                    f"{v.shuffles_as_strong:.0f}" if done else "--",
                 ]
                 + [f"{v.fpp:.2f}", f"{v.nfpp:.3f}"]
                 + [mark[v[c]] for c in checks]
@@ -144,4 +144,6 @@ rows.append(" & ".join([r"\hline Any of them"] + [f"{(x == 'rejected').sum()} of
 write("controls", rows)
 
 d = pd.read_csv("results/large/funnel.csv")
-write("funnel", [f"{n:,}".replace(",", r"\,") + f" & {text}" for n, text in zip(d.left, d.step)])
+d = d[~d.step.isin(["light curves", "of these, confirmed planets"])]
+steps = d.step.str.replace("with S of 7 or more", "with a score of 7 or more")
+write("funnel", [f"{n:,}".replace(",", r"\,") + f" & {text}" for n, text in zip(d.number, steps)])
