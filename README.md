@@ -214,7 +214,7 @@ modal run src/modal_search.py
 
 This is the search of the red dwarfs; the steps of the other one are in [`src/large/README.md`](src/large/README.md). The checks run on an ordinary computer: `src/ruleout/run_all.sh` goes from the downloads (about 25 GB) to the tables of the paper. With `SEARCH=large` in front, it does the same for the signals of the FGK stars.
 
-The original red dwarf search reported a Modal cost of 9.05 USD. This figure excludes the separate FGK workflow. The checks need the light curves in `data/pack`. The official lists (`data/cat`) are not included: `catalog.py` says which ones it reads. A few joins between the tables of the checks were made by hand and have no script. `modal_eval.py`, which launches the final test, was edited just before the test started, after its checksum was taken, so it is not among the frozen files.
+The original red dwarf project reported a Modal cost of 9.05 USD. This historical figure is not a budget for rerunning both searches. The checks need the light curves in `data/pack`. The official lists (`data/cat`) are not included: `catalog.py` says which ones it reads. A few joins between the tables of the checks were made by hand and have no script. `modal_eval.py`, which launches the final test, was edited just before the test started, after its checksum was taken, so it is not among the frozen files.
 
 ## Contributing
 

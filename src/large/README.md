@@ -16,7 +16,9 @@ SEARCH=large python src/ruleout/network.py
 
 This creates one file per star under `data/large/ruleout/out/`. The files include the observation times and all nine trial durations. This step does not retrain the network. The shuffle check can use these files and the bundled `targets.parquet` when the full survey files are absent. Run it in a separate checkout because it writes `results/large/shuffles.csv`. Its first argument is the number of shuffles per signal and version.
 
-## What you need for the full survey
+## What you need first
+
+The full survey requires the following additional inputs.
 
 | File in `data/large/` | What it is | Where it comes from |
 | --- | --- | --- |
