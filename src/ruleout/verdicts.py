@@ -7,9 +7,9 @@ import numpy as np, pandas as pd
 OUT = paths.WORK + "out/"
 
 
-def table(kind="nine"):
+def table(kind=paths.NEW):
     """the nine signals, or a group of controls ("planet", "impostor"), for which checks 2, 9, 10 and 12 were not made"""
-    nine = kind == "nine"
+    new = kind == paths.NEW
     s = pd.read_parquet(paths.SIGNALS)
     s = s[s.kind == kind]
     read = lambda f: pd.read_parquet(f"{OUT}{f}.parquet")
@@ -17,7 +17,7 @@ def table(kind="nine"):
     un, raw, tr = index(read(f"unseen_{kind}")), index(read(f"raw_{kind}")), index(read("single_transits"))
     speeds = pd.read_csv(paths.RESULTS + "speeds.csv").set_index("signal")
     star = pd.read_pickle(f"{OUT}star_{kind}.pkl")
-    if nine:
+    if new:
         posted = pd.read_csv(paths.RESULTS + "already_posted.csv").set_index("tic")
         mix, bg, plates = read("mixes").set_index("tic"), read("bg").set_index("tic"), read("plates")
         dip = read("second_dip").query("data != 'as is'").set_index("tic")
@@ -26,7 +26,7 @@ def table(kind="nine"):
     for x in s.itertuples():
         tic, key = x.tic, (x.tic, x.P)
         r = dict(tic=tic, period_d=x.P, score=x.score)
-        if nine:
+        if new:
             r["posted_by"] = posted.who.get(tic, "")
             r["2 mix"] = "fail" if tic in mix.index and mix.fail[tic] else "pass"
         u = un.loc[key]
@@ -64,10 +64,10 @@ def table(kind="nine"):
             "fail" if (t.n >= 5 and t.big > 0.5) or t.chi_p < 0.01 or t.half_sig > 3 else "pass"
         )
         r["7 instrument"] = "fail" if t.ratio < 0.75 else "pass"
-        second = dip.S[tic] if nine and tic in dip.index else t.sec_S
+        second = dip.S[tic] if new and tic in dip.index else t.sec_S
         r.update(odd_even_sigma=t.oe_sig, second_dip_sigma=second)
         r["8 two stars"] = "fail" if t.oe_sig > 3 or second > 4 else "pass"
-        if nine:
+        if new:
             for k in ("ruwe", "speed_scatter_km_s", "heaviest_companion_jupiters"):
                 r[k] = bg[k][tic]
             r["moved_arcsec"] = plates[plates.tic == tic].moved.max()
@@ -94,7 +94,7 @@ def table(kind="nine"):
         if os.path.exists(f):  # with hidden.py, written after the checks: no verdict depends on it
             (q,) = json.load(open(f))["odds"].values()
             r.update(fpp_dr4=np.mean(q["FPP"]), fpp_dr4_err=np.std(q["FPP"]), nfpp_dr4=np.mean(q["NFPP"]))
-        if nine:
+        if new:
             c = dims[dims.tic == tic]["12 neighbours"]
             # nothing left to test when check 5 excludes every other star
             r["12 neighbours"] = (

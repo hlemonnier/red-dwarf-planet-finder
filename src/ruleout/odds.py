@@ -20,14 +20,14 @@ WORK = f"{ROOT}/{paths.WORK}"
 
 
 def prepare(kinds):
-    import ephemeris, fold, refit, search_star, sheet, timing
+    import ephemeris, fold, refit, search_star, sheet, stars, timing
 
     K = pd.read_parquet(paths.READ)
     for _, x in timing.s[timing.s.kind.isin(kinds)].iterrows():
         D = fold.DUR[int(x.d)] * fold.DT
-        F, _, t0, _ = search_star.download(int(x.tic))
-        M = float(np.clip(x.RADIUS, 0.09, 0.65))
-        read = ephemeris.two_minute(int(x.tic))
+        F, _, t0, _ = search_star.download(int(x.tic), x.P)
+        M = stars.mass(x)
+        read = ephemeris.two_minute(int(x.tic), x.P)
         when = ephemeris.measure(read + refit.new(x), x.P, x.ep, D, M, float(x.RADIUS), len(read))
         P, ep = when["P"], when["T0"]
         T, Y, W, _k = sheet.folded(F, t0, P, ep, D, search_star.CLOCK[int(x.tic)])

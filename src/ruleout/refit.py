@@ -10,9 +10,9 @@ from astropy.coordinates import SkyCoord, get_body_barycentric
 from astropy.io import fits
 from astropy.time import Time
 
-import fit, fold, timing, unseen
+import fit, fold, starpix, stars, timing, unseen
 
-NINE = timing.s[timing.s.kind == "nine"]
+SIGNALS = timing.s[timing.s.kind.isin(paths.CHECKED)]
 
 
 def late(f):
@@ -44,26 +44,27 @@ def one(x):
 
 def parameters(r):
     """what a table or an upload needs, in the usual units"""
-    s = pd.read_parquet("data/targets.parquet").set_index("tic")
-    g = pd.read_parquet("data/gaia_sum.parquet").drop_duplicates("tic").set_index("tic")
-    u = pd.read_parquet(timing.H + "out/unseen_nine.parquet").set_index("tic")
+    s = pd.read_parquet(stars.TARGETS).set_index("tic")
+    un = pd.concat([pd.read_parquet(f"{timing.H}out/unseen_{k}.parquet") for k in paths.CHECKED])
+    un = un.set_index(["tic", "P"])
     o = []
-    for t, x in r.iterrows():
+    for x in r.itertuples():
+        t, u = x.tic, un.loc[(x.tic, x.P0)]
         R = float(s.RADIUS[t])
         ar = x.a_au / (0.00465047 * R)
-        M = float(np.clip(R, 0.09, 0.65))
+        M = stars.mass(s.loc[t])
         h = np.linspace(-0.12, 0.12, 2001)
         dip = -fit.model(h, x.P, x.rprs, x.b, M, R)
         half = lambda b: np.sqrt(max((1 + x.rprs) ** 2 - b**2, 0)) / ar / np.pi * x.P * 12
         inc = lambda b: np.degrees(np.arccos(b / ar))
         # signal to noise of all the data: the search and the unseen sectors
-        snr = np.hypot(u.in_dep[t] / u.in_err[t], 0 if np.isnan(u.un_dep[t]) else u.un_dep[t] / u.un_err[t])
+        snr = np.hypot(u.in_dep / u.in_err, 0 if np.isnan(u.un_dep) else u.un_dep / u.un_err)
         o.append(
             dict(
                 tic=t,
                 period_d=x.P,
                 period_err_d=x.P_err,
-                transit_BJD=x["T0"] + 2457000,
+                transit_BJD=x.T0 + 2457000,
                 transit_err_d=x.T0_err,
                 depth_ppm=1e6 * dip.max(),
                 depth_err_ppm=1e6 * dip.max() / snr,
@@ -85,7 +86,7 @@ def parameters(r):
                 star_radius_sun=R,
                 star_teff_K=float(s.TEFF[t]),
                 tess_mag=float(s.TESSMAG[t]),
-                distance_pc=float(g.dist[t]),
+                distance_pc=1000 / float(starpix.gaia(t, 2016.0).parallax[0]),
                 combined_snr=snr,
             )
         )
@@ -94,8 +95,8 @@ def parameters(r):
 
 if __name__ == "__main__":
     with cf.ProcessPoolExecutor(3) as ex:
-        r = pd.DataFrame(list(ex.map(one, [a for _, a in NINE.iterrows()])))
+        r = pd.DataFrame(list(ex.map(one, [a for _, a in SIGNALS.iterrows()])))
     r.to_parquet(timing.H + "out/refit.parquet")
-    parameters(r.set_index("tic")).to_csv(paths.RESULTS + "parameters.csv", index=False, float_format="%.12g")
+    parameters(r).to_csv(paths.RESULTS + "parameters.csv", index=False, float_format="%.12g")
     pd.set_option("display.width", 250, "display.max_columns", 60)
     print(r.round(6).T.to_string())

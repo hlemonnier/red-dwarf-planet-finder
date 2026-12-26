@@ -1,7 +1,7 @@
 """check 5: which star makes the dip. All sectors at once; the noise is the same fit at wrong phases."""
 
 import paths  # noqa: F401, sets the import path
-import timing, transits, numpy as np, pandas as pd, pickle, glob, sys, fold, warnings
+import timing, transits, numpy as np, pandas as pd, pickle, glob, sys, fold, warnings, crowded
 
 warnings.filterwarnings("ignore")
 DT = fold.DT
@@ -37,6 +37,7 @@ def one(x, N=600):
         u = np.array([s in ix for s in r["src"]])
         k = np.array([ix[s] for s in r["src"][u]])
         a = r["a"].astype(float)[:, u]
+        a[crowded.busy(x.tic, x.P, r["T"])] = np.nan
         r["B"] = r["B"][np.ix_(u, u)]
         z = a[:, 0] / np.sqrt(r["B"][0, 0])
         sc = max(1, 1.4826 * np.nanmedian(np.abs(z - np.nanmedian(z))))
@@ -112,7 +113,7 @@ if __name__ == "__main__":
     pickle.dump(
         {paths.name(a["tic"], a["P"]): c for a, c in r}, open(H + f"out/star_{sys.argv[1]}.pkl", "wb")
     )
-    if sys.argv[1] == "nine":
+    if sys.argv[1] == paths.NEW:
         for a, c in r:
             print(a["tic"])
             print(

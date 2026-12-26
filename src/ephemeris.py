@@ -9,27 +9,31 @@ import io
 import numba as nb, numpy as np, pandas as pd, requests
 from astropy.io import fits
 
-import fit
+import crowded, fit, stars
 
 BUCKET = "https://stpubdata.s3.us-east-1.amazonaws.com/"
 MIN = 1 / 1440
 STEP = 0.2 * MIN  # of the tabulated model
 
 
-def two_minute(tic):
-    """NASA's 2-minute light curves of the sectors that the search read: time, brightness and exposure of each"""
-    d = pd.read_parquet("data/todo.parquet").query("tic == @tic").sort_values("sector")
+def two_minute(tic, P=None):
+    """NASA's 2-minute light curves of the sectors that the search read: time, brightness and exposure of each.
+    With P, the transits of the other signals of the star are left out."""
+    d = pd.read_parquet(stars.TODO).query("tic == @tic").sort_values("sector")
 
-    def one(key):
+    def one(sector, key):
         r = requests.get(BUCKET + key, timeout=120)
         r.raise_for_status()
         x = fits.open(io.BytesIO(r.content), memmap=False)[1].data
         ok = (x["QUALITY"] == 0) & np.isfinite(x["PDCSAP_FLUX"]) & np.isfinite(x["TIME"])
         f = x["PDCSAP_FLUX"][ok].astype(float)
-        return x["TIME"][ok].astype(float), f / np.median(f), 2 * MIN
+        t = x["TIME"][ok].astype(float)
+        f = 1 + (f / np.median(f) - 1) * crowded.scale(tic, sector)
+        k = np.zeros(len(t), bool) if P is None else crowded.busy(tic, P, t)
+        return t[~k], f[~k], 2 * MIN
 
     with cf.ThreadPoolExecutor(8) as ex:
-        return list(ex.map(one, d.key))
+        return list(ex.map(one, d.sector, d.key))
 
 
 @nb.njit(cache=True)

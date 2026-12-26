@@ -1,18 +1,25 @@
 """Check 3: the predicted dates in sectors that the search never read, with the light curves of photometry.py."""
 
 import paths  # noqa: F401, sets the import path
-import timing, pickle, glob, numpy as np, pandas as pd, sys, fold, confirm
+import timing, pickle, glob, numpy as np, pandas as pd, sys, fold, confirm, crowded
 
 H = timing.H
 
 
 def load(x, un):
-    return [
+    """own photometry of the sectors never read (un) or read, without the transits of the star's other signals"""
+    R = [
         r
         for f in sorted(glob.glob(f"{H}out/ph_{x.tic}_{x.d}_*.pkl"))
         for r in [pickle.load(open(f, "rb"))]
         if "bad" not in r and (r["sector"] not in timing.K.get(x.tic, set())) == un
     ]
+    for r in R:
+        k = crowded.busy(x.tic, x.P, r["T"])
+        r["A"], r["B"] = np.where(k, 0, r["A"]), np.where(k, 0, r["B"])
+        k = crowded.busy(x.tic, x.P, r["time"])
+        r["time"], r["flux"] = r["time"][~k], r["flux"][~k]
+    return R
 
 
 def st(R):

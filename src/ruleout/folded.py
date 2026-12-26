@@ -6,19 +6,19 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np, pandas as pd
-import figures as style, fit, fold, search_star, sheet, timing, unseen
+import figures as style, fit, fold, search_star, sheet, stars, timing, unseen
 
 ORDER = [155565608, 34518642, 27305542, 220473814, 96202086, 92350382, 257433294, 257484286, 239585318]
 SEARCH, NEW = "#4d4d4d", style.BLUE
 plt.rcParams["axes.grid"] = False
 
 
-def folded(tic):
+def folded(tic, P=None):
     """hours from mid-transit, brightness and error (%) of both sets of data, and the fitted transit"""
-    x = timing.s[(timing.s.tic == tic) & (timing.s.kind == "nine")].iloc[0]
-    r = pd.read_parquet(paths.WORK + "out/refit.parquet").set_index("tic").loc[tic]
+    x = timing.s[(timing.s.tic == tic) & (timing.s.kind == paths.NEW if P is None else timing.s.P == P)].iloc[0]
+    r = pd.read_parquet(paths.WORK + "out/refit.parquet").query("tic == @tic and P0 == @x.P").iloc[0]
     D = fold.DUR[x.d] * fold.DT
-    F, _, t0, _ = search_star.download(tic)
+    F, _, t0, _ = search_star.download(tic, x.P)
     T, Y, W, _ = sheet.folded(F, t0, r.P, r.T0, D, search_star.CLOCK[tic])
     edges = np.linspace(-2.75 * D, 2.75 * D, 12)
     out = {}
@@ -44,9 +44,9 @@ def folded(tic):
         off = n[abs(n.h) > 18 * D]
         n.y -= np.average(off.y, weights=off.e**-2)
         n.e *= max(1, np.sqrt((((off.y - off.y.mean()) / off.e) ** 2).sum() / (len(off) - 1)))  # real scatter
-    s = pd.read_parquet("data/targets.parquet").set_index("tic").loc[tic]
+    s = pd.read_parquet(stars.TARGETS).set_index("tic").loc[tic]
     g = np.linspace(-2.75 * D, 2.75 * D, 400)
-    m = fit.model(g, r.P, r.rprs, r.b, float(np.clip(s.RADIUS, 0.09, 0.65)), float(s.RADIUS))
+    m = fit.model(g, r.P, r.rprs, r.b, stars.mass(s), float(s.RADIUS))
     return out, (24 * g, 100 * m), r
 
 

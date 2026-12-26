@@ -1,24 +1,23 @@
 """Check 10: the star's own evidence cut in half-day blocks, shuffled inside each sector, and searched again like the real one.
 
-usage: shuffle.py 1000 TIC,TIC"""
+usage: shuffle.py 1000 TIC,TIC   for every new signal of these stars"""
 
 import os, sys
 
 os.environ["NUMBA_NUM_THREADS"] = "1"
 import paths
-import numpy as np, pandas as pd, pipeline as pl, time, concurrent.futures as cf
+import numpy as np, pandas as pd, pipeline as pl, stars, time, timing, concurrent.futures as cf
 
 H = paths.WORK
 L = 72
-s = pd.read_parquet(paths.SIGNALS).drop_duplicates("tic").set_index("tic")
+s = pd.read_parquet(paths.SIGNALS)
 
 
 def run(a):
-    tic, i0, n = a
-    z = np.load(f"{H}out/ab_{tic}.npz")
-    A, B, F, t0 = z["A"], z["B"], z["F"], z["t0"]
-    R = float(s.RADIUS[tic])
-    M = float(np.clip(R, 0.09, 0.65))
+    x, i0, n = a
+    tic = x.tic
+    A, B, F, t0, _ = timing.evidence(x)
+    R, M = float(x.RADIUS), stars.mass(x)
     N = A.shape[2]
     o = []
     for j in range(i0, i0 + n):
@@ -40,12 +39,13 @@ def run(a):
 if __name__ == "__main__":
     T = [int(t) for t in sys.argv[2].split(",")]
     n = int(sys.argv[1])
-    for t in T:
+    for _, x in s[s.tic.isin(T) & (s.kind == paths.NEW)].iterrows():
+        t = paths.name(x.tic, x.P)
         a = time.time()
-        r = run((t, -1, 1))
+        r = run((x, -1, 1))
         dt = time.time() - a
         print(t, "real", r[0][2:], "%.1f s" % dt, flush=True)
-        J = [(t, i, 5) for i in range(0, n, 5)]
+        J = [(x, i, 5) for i in range(0, n, 5)]
         with cf.ProcessPoolExecutor(4) as ex:
             q = [x for y in ex.map(run, J) for x in y]
         d = pd.DataFrame(q, columns="tic j S P".split())

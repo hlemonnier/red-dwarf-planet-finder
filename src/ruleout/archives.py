@@ -5,7 +5,7 @@
 
 import io, os, pickle, sys, time
 import paths
-import numpy as np, pandas as pd, requests
+import numpy as np, pandas as pd, requests, stars
 
 D = paths.WORK + "dr4/"
 G_SUN = 2.959122e-4  # G in au^3 / (solar mass day^2)
@@ -69,12 +69,12 @@ def sources():
     import starpix
 
     rows = []
-    left = pickle.load(open(paths.WORK + "out/star_nine.pkl", "rb"))
+    left = pickle.load(open(paths.WORK + f"out/star_{paths.NEW}.pkl", "rb"))
     for x in pd.read_parquet(paths.SIGNALS).itertuples():
         rows.append(
             (x.tic, x.P, x.kind, "target", int(starpix.gaia(x.tic, 2016.0).source_id.iloc[0]), 0.0, 0.0)
         )
-        if x.kind == "nine":
+        if x.kind == paths.NEW:
             c = left[paths.name(x.tic, x.P)]
             for r in c[(c.need < 1.5) & (c.z_star < 3)].itertuples():
                 rows.append((x.tic, x.P, x.kind, "neighbour", int(r.gaia), r.sep, r.need))
@@ -213,7 +213,7 @@ def target(r, s, found):
     o["13 companion"] = "fail" if same.any() else "not tested"
     if len(d) < 8:
         return o
-    M = float(np.clip(s.RADIUS, 0.09, 0.65))
+    M = stars.mass(s)
     t, v, e = (d[k].to_numpy(float) for k in ("obs_time_rv", "radial_velocity", "radial_velocity_error"))
     t = t + 2455197.5 - 2457000
     x, C, _ = wave(t, v, e, r.P, s.ep)
@@ -244,7 +244,7 @@ if __name__ == "__main__":
     q.to_csv(paths.RESULTS + "neighbours.csv", index=False, float_format="%.5g")
     print(q.round(4).T.to_string())
     S = pd.read_parquet(paths.SIGNALS).set_index(["tic", "P"])
-    kinds = sys.argv[1].split(",") if len(sys.argv) > 1 else ["nine", "planet", "impostor"]
+    kinds = sys.argv[1].split(",") if len(sys.argv) > 1 else [paths.NEW, "planet", "impostor"]
     d = d[d.role == "target"]
     found = listed(d)
     r = [target(x, S.loc[(x.tic, x.P)], found) for k in kinds for x in d[d.kind == k].itertuples()]

@@ -12,9 +12,9 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 s = pd.read_parquet(paths.SIGNALS)
-s = s[s.kind == "nine"]
+s = s[s.kind == paths.NEW].drop_duplicates("tic")
 V = ["poss1_red", "poss1_blue", "poss2ukstu_blue", "poss2ukstu_red", "poss2ukstu_ir"]
-fig, ax = plt.subplots(9, 5, figsize=(16, 29))
+fig, ax = plt.subplots(len(s), 5, figsize=(16, 3.2 * len(s)))
 out = []
 for i, x in enumerate(s.itertuples()):
     g = starpix.gaia(x.tic, 2026.0)

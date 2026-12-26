@@ -2,7 +2,7 @@
 
 import sys
 import paths
-import numpy as np, pandas as pd, pickle, glob, fold, warnings, confirm
+import numpy as np, pandas as pd, pickle, glob, fold, warnings, confirm, crowded
 
 warnings.filterwarnings("ignore")
 H = paths.WORK
@@ -12,11 +12,17 @@ K = pd.read_parquet(paths.READ)
 K = K[K.tic.isin(s.tic)].groupby("tic").sector.apply(set)
 
 
+def evidence(x):
+    """the network's evidence (sectors, durations, bins), the light curve, start times and sectors, without the star's other signals"""
+    z = np.load(f"{H}out/ab_{x.tic}.npz")
+    A, B, F = crowded.evidence(x.tic, x.P, z["A"], z["B"], z["F"], z["t0"], z["sec"])
+    return A, B, F, z["t0"], z["sec"]
+
+
 def grid(x, ends):
     """periods and dates allowed by the 2-minute data, with their loss in -2 ln L"""
-    z = np.load(f"{H}out/ab_{x.tic}.npz")
-    A, B = z["A"][:, x.d].astype(float), z["B"][:, x.d].astype(float)
-    t0 = z["t0"]
+    A, B, _, t0, _ = evidence(x)
+    A, B = A[:, x.d].astype(float), B[:, x.d].astype(float)
     D = fold.DUR[x.d] * DT
     P = x.P
     tr = t0.min()
@@ -49,6 +55,8 @@ def series(x, unseen):
         a = r["e"]
         sc = max(1, 1.4826 * np.nanmedian(np.abs(a / np.sqrt(b) - np.nanmedian(a / np.sqrt(b)))))
         r["sc"] = sc
+        k = crowded.busy(x.tic, x.P, r["T"])
+        r["e"], r["sap"] = np.where(k, np.nan, a), np.where(k, np.nan, r["sap"])
         R.append(r)
     return R
 

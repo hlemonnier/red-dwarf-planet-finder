@@ -12,7 +12,7 @@ import sys
 import paths  # sets the import path
 import numpy as np, pandas as pd, requests
 
-import ephemeris, fit, fold, refit, timing
+import ephemeris, fit, fold, refit, stars, timing
 
 ARCHIVE = "https://exoplanetarchive.ipac.caltech.edu/TAP/sync"
 SURVIVORS = (155565608, 34518642, 220473814)
@@ -22,7 +22,7 @@ IN_2027 = 4385  # BTJD
 
 def star(x):
     """duration of the dip, mass and radius of the star"""
-    return fold.DUR[int(x.d)] * fold.DT, float(np.clip(x.RADIUS, 0.09, 0.65)), float(x.RADIUS)
+    return fold.DUR[int(x.d)] * fold.DT, stars.mass(x), float(x.RADIUS)
 
 
 def published():
@@ -94,7 +94,7 @@ if __name__ == "__main__":
         p = published()
         work, jobs = known, [(x, p) for _, x in s[s.kind == "planet"].iterrows()]
     else:
-        n = s[(s.kind == "nine") & s.tic.isin(SURVIVORS)]
+        n = s[(s.kind == paths.NEW) & s.tic.isin(SURVIVORS)]
         work, jobs = simulated, [(x, k) for _, x in n.iterrows() for k in range(48)]
     with cf.ProcessPoolExecutor(4) as ex:
         d = pd.DataFrame([r for r in ex.map(work, jobs, chunksize=1 if work is known else 12) if r])

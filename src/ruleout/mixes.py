@@ -1,14 +1,15 @@
-"""Check 2: the two signals on stars where others have posted another one, with the transits of the other signals masked."""
+"""Check 2: the signals on stars that have another one, posted by others or found here, with the transits of the other signals masked."""
 
 import paths  # noqa: F401, sets the import path
-import timing, numpy as np, pandas as pd, fold
+import timing, numpy as np, pandas as pd, fold, crowded, stars
 
 DT = fold.DT
 
 
 def net(t, d):
     z = np.load(f"{timing.H}out/ab_{t}.npz")
-    return z["A"][:, d].astype(float), z["B"][:, d].astype(float), z["t0"]
+    g = np.array([crowded.scale(t, s) for s in z["sec"]])[:, None]
+    return z["A"][:, d] / g, z["B"][:, d] / g**2, z["t0"]
 
 
 def best(t, d, P0, dP, mask=None):
@@ -44,34 +45,41 @@ def at(t, d, P, ep, mask=None):
     return a / np.sqrt(q), a / q * 1e6, n, q
 
 
-def ours(tic):
-    return timing.s[(timing.s.tic == tic) & (timing.s.kind == "nine")].iloc[0]
-
-
-def others():
-    """the signals that others have posted on two of the stars, refined on our data: period, date, half width to mask"""
+def known():
+    """the other signals of each star, refined on our data: period, date, half width to mask"""
+    if stars.LARGE:  # a candidate posted by the RAVEN team, and the four signals of the twin stars
+        a = best(408248459, 4, 3.293665, 0.004)
+        L = {408248459: [(a[1], a[2], 0.09)]}
+        return L | {t: [(p, ep, h / 24) for p, ep, h in q["signals"]] for t, q in crowded.STARS.items()}
     a = best(92350382, 2, 2.90371, 0.0002)
     b = best(92350382, 3, 7.36665, 0.0005)
     c = best(96202086, 0, 0.630483, 0.00002)
     return {92350382: [(a[1], a[2], 0.09), (b[1], b[2], 0.11)], 96202086: [(c[1], c[2], 0.03)]}
 
 
+def pairs():
+    """every new signal that shares its star, with the signals to mask"""
+    L = known()
+    for _, x in timing.s[timing.s.kind.isin([paths.NEW, "listed"]) & timing.s.tic.isin(L)].iterrows():
+        yield x, [q for q in L[x.tic] if abs(q[0] / x.P - 1) > 0.004]
+
+
 def table():
     o = []
-    for tic, L in others().items():
-        x = ours(tic)
+    for x, L in pairs():
 
         def mask(A, B, t0):
             for P, ep, w in L:
                 A, B = masker(P, ep, w)(A, B, t0)
             return A, B
 
-        S, _, n, q = at(tic, x.d, x.P, x.ep)
-        S1, dep, n1, q1 = at(tic, x.d, x.P, x.ep, mask)
+        S, _, n, q = at(x.tic, x.d, x.P, x.ep)
+        S1, dep, n1, q1 = at(x.tic, x.d, x.P, x.ep, mask)
         want = S * np.sqrt(q1 / q)
         o.append(
             dict(
-                tic=tic,
+                tic=x.tic,
+                P=x.P,
                 S=S,
                 transits=n,
                 S_masked=S1,

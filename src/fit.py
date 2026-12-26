@@ -5,7 +5,7 @@ usage: fit.py signals.parquet out.parquet"""
 import sys, warnings, traceback, numpy as np, pandas as pd, concurrent.futures as cf, batman
 
 warnings.filterwarnings("ignore")
-import confirm, ephemeris, fold, search_star, sheet, vet_all
+import confirm, ephemeris, fold, search_star, sheet, stars, vet_all
 
 DT = fold.DT
 
@@ -38,11 +38,11 @@ def one(a):
         S, _ = vet_all.star()
         s = S.loc[tic]
         R = float(s.RADIUS)
-        M = float(np.clip(R, 0.09, 0.65))
+        M = stars.mass(s)
         D = fold.DUR[d] * DT
-        F, _, t0, _ = search_star.download(tic)
+        F, _, t0, _ = search_star.download(tic, P)
         C = search_star.CLOCK[tic]
-        read = ephemeris.two_minute(tic)
+        read = ephemeris.two_minute(tic, P)
         when = ephemeris.measure(read + new, P, ep, D, M, R, len(read))
         P1, E1 = when["P"], when["T0"]
         t, y, w, k = sheet.folded(F, t0, P1, E1, D, C)
@@ -100,7 +100,7 @@ def one(a):
 
 
 def main(x):
-    seen = set(pd.read_parquet("data/todo.parquet").query("tic == @x.tic").sector)
+    seen = set(pd.read_parquet(stars.TODO).query("tic == @x.tic").sector)
     new = quick_look(int(x.tic), seen) if getattr(x, "use", False) else []
     return one((int(x.tic), float(x.P), float(x.ep), int(x.d), new))
 

@@ -250,6 +250,7 @@ def sector(tic, b, cut, D, rad=150):
     q[good] = d[good][:, ap[fin]].sum(1) / frac
     q[hot > 0] = np.nan
     out["sap"] = q
+    out["share"] = frac / (M[ap] - bg).sum()  # of the light in this aperture that comes from the target
     # thruster firings
     out["fire"] = p["tall"][(p["q"] & 32 > 0) & np.isfinite(p["tall"])]
     # sky level
@@ -292,7 +293,7 @@ if __name__ == "__main__":
     for x in s[s.kind == kind].itertuples():
         D = fold.DUR[x.d] * DT
         L = [(k.sector, k.key) for k in K[K.tic == x.tic].itertuples()]
-        if len(L) > 12 and kind != "nine":
+        if len(L) > 12 and kind != paths.NEW:
             L = L[:: len(L) // 12 + 1]
         L += [(int(f.split("_")[-1][:-5]), f) for f in sorted(glob.glob(f"{paths.WORK}cut/{x.tic}_*.fits"))]
         J += [(x.tic, D, x.d, a, b) for a, b in L]

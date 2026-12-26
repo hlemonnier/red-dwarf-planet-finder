@@ -174,7 +174,7 @@ if __name__ == "__main__":
             for d in ("tpf", "cut")
             for f in sorted(glob.glob(f"{paths.WORK}{d}/{x.tic}_*.fits"))
         ]
-        if len(L) > 40 and x.kind != "nine":
+        if len(L) > 40 and x.kind != paths.NEW:
             L = L[:: len(L) // 40 + 1]
         J += [(x.tic, x.d, a, b) for a, b in L]
     print(len(J), flush=True)
