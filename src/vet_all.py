@@ -5,7 +5,7 @@ star, not only the first."""
 import sys, warnings, numpy as np, pandas as pd, concurrent.futures as cf, traceback
 
 warnings.filterwarnings("ignore")
-import torch, pipeline as pl, fold, vet, scramble
+import torch, pipeline as pl, fold, scramble, stars, vet
 
 torch.set_num_threads(1)
 _c = {}
@@ -47,7 +47,7 @@ def model(tag, fd):
 
 def star():
     if "S" not in _c:
-        _c["S"] = pd.read_parquet("data/targets.parquet").set_index("tic")
+        _c["S"] = pd.read_parquet(stars.TARGETS).set_index("tic")
         _c["T"] = pd.read_parquet("data/tce.parquet")
     return _c["S"], _c["T"]
 

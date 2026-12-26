@@ -7,8 +7,7 @@ DT = fold.DT
 
 
 def scan(x, masks=()):
-    z = np.load(f"{timing.H}out/ab_{x.tic}.npz")
-    A, B, t0 = z["A"][:, x.d].astype(float), z["B"][:, x.d].astype(float), z["t0"]
+    A, B, t0 = mixes.net(x.tic, x.d)
     D = fold.DUR[x.d] * DT
     for P, ep, w in masks:
         for s in range(len(t0)):
@@ -31,10 +30,12 @@ def scan(x, masks=()):
 
 if __name__ == "__main__":
     o = []
-    for tic, L in mixes.others().items():
+    for x, L in mixes.pairs():
         for name, m in (("as is", ()), ("other signals masked", L)):
-            _, dip, rise = scan(mixes.ours(tic), m)
-            o.append(dict(tic=tic, data=name, phase=dip[0], S=dip[1], ppm=dip[2], strongest_rise=-rise[1]))
+            _, dip, rise = scan(x, m)
+            o.append(
+                dict(tic=x.tic, P=x.P, data=name, phase=dip[0], S=dip[1], ppm=dip[2], strongest_rise=-rise[1])
+            )
     o = pd.DataFrame(o)
     o.to_parquet(timing.H + "out/second_dip.parquet")
     print(o.round(2).to_string())

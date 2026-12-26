@@ -1,0 +1,13 @@
+left,step,note
+278071,stars searched,"775,556 light curves; 2,016 red dwarfs were read again for sectors 97 and 98"
+18558,signals with a score of 7 or more,"each star's strongest, then the next ones without it"
+5352,pass the automatic rules,"968 of them are confirmed planets, on 884 stars"
+1791,on no official list,"planets, TOI, CTOI, eclipsing binaries"
+562,"on the right star, from the pixels",amendment 3
+306,reported by nobody,"papers, Zenodo, GitHub; raw lists that kept every peak do not count"
+152,with the shape of a transit,amendment 5
+110,with usable sectors that the search never read,
+12,come back there,"less than 1 wrong phase in 1,500 does as well"
+9,within the limits of that test,amendment 6
+5,after a close look at each star,
+4,after the thirteen checks,none is a confirmed planet

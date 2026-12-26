@@ -1,7 +1,7 @@
 """Checks 6, 7 and 8: transit by transit, halves, thruster firings, gaps, sky, odd and even transits, second dip."""
 
 import paths  # noqa: F401, sets the import path
-import timing, numpy as np, pandas as pd, fold, pickle, glob
+import timing, numpy as np, pandas as pd, fold, pickle, glob, stars
 from scipy.stats import chi2
 
 DT = fold.DT
@@ -9,8 +9,8 @@ H = timing.H
 
 
 def one(x):
-    z = np.load(f"{H}out/ab_{x.tic}.npz")
-    A, B, F, X, t0, sec = z["A"].astype(float), z["B"].astype(float), z["F"], z["X"], z["t0"], z["sec"]
+    A, B, F, t0, sec = timing.evidence(x)
+    A, B, X = A.astype(float), B.astype(float), np.load(f"{H}out/ab_{x.tic}.npz")["X"]
     D = fold.DUR[x.d] * DT
     e = fold.events(A, B, t0, x.d, x.P, (x.ep - t0.min()) % x.P)
     fire = {}
@@ -82,7 +82,7 @@ if __name__ == "__main__":
         + np.where(r.half_sig > 3, "halves ", "")
         + np.where((r.ratio < 0.75), "instrument ", "")
     )
-    p2 = pd.read_parquet("data/pass2.parquet")[
+    p2 = pd.read_parquet(stars.FOLDER + "pass2.parquet")[
         ["tic", "P", "oe_sig", "sec_S", "neg_S", "rot", "Prot", "Arot", "T14", "Tmax"]
     ]
     r = r.merge(p2, on=["tic", "P"], how="left")

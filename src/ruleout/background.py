@@ -2,7 +2,7 @@
 before. Also what Gaia's speed measurements allow: for bright stars their error gives the scatter of the speed."""
 
 import paths
-import pandas as pd, numpy as np, json, timing, transits, starpix, warnings
+import pandas as pd, numpy as np, json, transits, starpix, stars, warnings
 
 warnings.filterwarnings("ignore")
 from astropy.io import fits
@@ -10,15 +10,14 @@ from astropy.wcs import WCS
 
 H = paths.WORK
 s = pd.read_parquet(paths.SIGNALS)
-s = s[s.kind == "nine"]
+s = s[s.kind.isin(paths.CHECKED)]
 V = ["poss1_red", "poss1_blue", "poss2ukstu_blue", "poss2ukstu_red", "poss2ukstu_ir"]
 out = []
 gd = []
 for x in s.itertuples():
     J = json.load(open(H + f"gaia/{x.tic}.json"))
     g = pd.DataFrame(J)
-    xx = timing.s[timing.s.tic == x.tic].iloc[0]
-    e = transits.table(xx)[0]
+    e = transits.table(x)[0]
     tm = 2000 + (e["t"].mean() + 2457000 - 2451545) / 365.25
     src = str(starpix.gaia(x.tic, 2026.0).source_id[0])
     j = [q for q in J if str(q["source_id"]) == src][0]
@@ -28,22 +27,24 @@ for x in s.itertuples():
     sep = np.hypot((g.ra - r) * c, g.dec - d) * 3600
     k = g.source_id.astype(str) != str(j["source_id"])
     q = g[k].assign(sep=sep[k]).sort_values("sep").iloc[0]
-    f = np.load(H + f"odds/{x.tic}.npz")
+    f = np.load(H + f"odds/{paths.name(x.tic, x.P)}.npz")
     dep = -np.average(f["f"][np.abs(f["t"]) < 0.35 * f["D"]] - 1)
     G = j["phot_g_mean_mag"]
     dm = -2.5 * np.log10(dep)
     mv = j["pm"] / 1000 * (tm - 2016)
     rve, n = j["radial_velocity_error"], j["rv_nb_transits"]
     # the published error is that of the median of n speeds, but only for bright stars (method 1). An eclipsing companion on a circular
-    # orbit scatters them by its amplitude over root 2. The mass of a red dwarf in Suns is close to its radius.
+    # orbit scatters them by its amplitude over root 2.
     bright = j["rv_method_used"] == 1
     scatter = np.sqrt(2 * n / np.pi) * np.sqrt(max(rve**2 - 0.11**2, 0)) if bright else np.nan
     m2 = np.arange(0.5, 700, 0.1) / 1047.6
-    K = 212.9 * m2 / (x.RADIUS + m2) ** (2 / 3) / x.P ** (1 / 3)
+    M = stars.mass(x) if stars.LARGE else x.RADIUS  # of a red dwarf, in Suns, is close to its radius
+    K = 212.9 * m2 / (M + m2) ** (2 / 3) / x.P ** (1 / 3)
     heaviest = 1047.6 * m2[np.searchsorted(K, scatter * np.sqrt(2))] if bright else np.nan
     gd.append(
         dict(
             tic=x.tic,
+            P=x.P,
             G=round(G, 2),
             dep=round(dep * 1e6),
             faintest_G_100pct=round(G + dm, 1),

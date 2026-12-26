@@ -3,7 +3,7 @@
 usage: python src/search_star.py TIC [--plot out.png] [--methods net,med,gp]"""
 
 import argparse, concurrent.futures as cf, numpy as np, pandas as pd, requests
-import fold, lc, pipeline as pl
+import crowded, fold, lc, pipeline as pl, stars
 
 BUCKET = "https://stpubdata.s3.us-east-1.amazonaws.com/"
 
@@ -11,9 +11,19 @@ BUCKET = "https://stpubdata.s3.us-east-1.amazonaws.com/"
 CLOCK = {}  # star -> true time of every bin, filled by download()
 
 
-def download(tic):
-    """10-minute light curves of the star: brightness (sectors, 3, bins), other channels (sectors, 5, bins), start times, sectors"""
-    d = pd.read_parquet("data/todo.parquet")
+def download(tic, P=None):
+    """10-minute light curves of the star: brightness (sectors, 3, bins), other channels (sectors, 5, bins), start times, sectors.
+    With P, the transits of the other signals of the star are left out."""
+    if stars.LARGE:  # already read by src/large, which keeps sectors 97 and 98 whole
+        z = np.load(f"{stars.FOLDER}ruleout/out/ab_{tic}.npz")
+        CLOCK[tic] = z["clock"]
+        F = (
+            z["F"]
+            if P is None
+            else crowded.evidence(tic, P, *(z[k] for k in ("A", "B", "F", "t0", "sec")))[2]
+        )
+        return F, z["X"], z["t0"], z["sec"]
+    d = pd.read_parquet(stars.TODO)
     d = d[d.tic == tic].sort_values("sector")
     if not len(d):
         raise SystemExit(f"TIC {tic} is not among the 57,276 red dwarfs of this project.")
@@ -37,9 +47,9 @@ def download(tic):
 
 
 def search(tic, F, X, t0, methods=("net", "med", "gp")):
-    s = pd.read_parquet("data/targets.parquet").set_index("tic").loc[tic]
+    s = pd.read_parquet(stars.TARGETS).set_index("tic").loc[tic]
     R = float(s.RADIUS)
-    M = float(np.clip(R, 0.09, 0.65))
+    M = stars.mass(s)
     out = []
     for m in methods:
         if m == "net":  # the network that never saw this star

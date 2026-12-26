@@ -91,7 +91,7 @@ def star(x):
 
 
 if __name__ == "__main__":
-    u = s.drop_duplicates("tic").sort_values("kind", key=lambda k: k != "nine")
+    u = s.drop_duplicates("tic").sort_values("kind", key=lambda k: k != paths.NEW)
     with cf.ThreadPoolExecutor(5) as ex:
         R = list(ex.map(star, list(u.itertuples())))
     json.dump({str(a): b for a, b in R}, open(paths.WORK + "unseen.json", "w"))
