@@ -1,12 +1,43 @@
 # Finding planets in raw TESS light curves
 
-Spots and flares hide the transits of small planets, above all around red dwarfs, the stars where TESS can see planets as small as the Earth. Classical searches flatten the star first, then look for dips that repeat. Here a neural network reads the light curve with its spots and flares in place, next to three copies with the slow changes removed, and says for every moment how deep a transit could be there and how sure it is. These answers are log-likelihoods, so they add up over years of data and the search for a period stays the classical one.
+[![Checks](https://github.com/hlemonnier/red-dwarf-planet-finder/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/hlemonnier/red-dwarf-planet-finder/actions/workflows/tests.yml) · [MIT license](LICENSE)
 
-**Result.** On 3,000 stars that no method had seen, each with one simulated planet, the network finds 46.8% of the planets at a 5% false alarm rate. A Gaussian process in the manner of [nuance](https://arxiv.org/abs/2402.06835) finds 41.0%, and a running median 32.7%. After more training on hotter stars (types F, G and K), it finds 58.1% against 51.4% on 296 of them.
+A neural network searches TESS brightness measurements for the repeating dips of a transit. It reads the raw light curve alongside three detrended versions to distinguish a short dip from spots and flares.
 
-![Planets found, by radius](docs/recovery.png)
+**Seven signals remain candidates. None is a confirmed planet.** The search covered 57,276 red dwarfs and 278,071 hotter stars of spectral types F, G and K. The [draft paper](paper/paper.pdf) reports both searches.
 
-The network then searched 57,276 red dwarfs and 278,071 FGK stars. Sixteen signals that no official list has went through thirteen checks meant to rule them out, with written limits. **Seven of them are left as candidates that nobody had posted**, three around red dwarfs and four around hotter stars. Two more pass but wait for new data, and four are rejected. Other people had already posted the last three, of which two pass and one is rejected. **None is a confirmed planet.**
+[Red dwarf checks](results/ruleout/verdicts.csv) · [FGK checks](results/ruleout_large/verdicts.csv) · [Test plan](docs/plan.md) · [Search a star](#try-it-on-a-star)
+
+## How many injected planets did the methods find?
+
+Each trial inserts one simulated planet in a real light curve. At a 5% false alarm rate, the recovery rates on previously unseen stars were as follows.
+
+| Test sample | Neural network | Gaussian process |
+| --- | ---: | ---: |
+| 3,000 red dwarfs | 46.8% | 41.0% |
+| 296 FGK stars | 58.1% | 51.4% |
+
+The running median recovered 32.7% in the red dwarf test. The Gaussian process follows [nuance](https://arxiv.org/abs/2402.06835). The second network received additional training on hotter stars. Compare methods within each sample. The recovery rates measure injected signals and cannot give the chance that an individual candidate is real.
+
+![Fraction of injected planets recovered by planet radius for the three methods](docs/recovery.png)
+
+## Recheck the scores offline
+
+Use Python 3.13. The repository includes trained models and test tables. After installation, these commands need neither a GPU nor a cloud account.
+
+```bash
+python3.13 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python src/score.py data/final_net.parquet data/final_classic.parquet
+python -m pytest -q
+```
+
+In the scoring command’s output, compare the `control cleaned FAR 5%` row with the red dwarf results above. The tests also recompute the [FGK recovery rates](results/large/injection_tests.csv) and check the published candidate verdicts.
+
+## From sixteen signals to seven candidates
+
+The follow-up examined sixteen signals absent from the official lists used in the study. Thirteen checks with written limits left three candidates around red dwarfs and four around hotter stars with no earlier report found by the authors. Two other signals passed but need more observations. Four failed. The remaining three had prior reports, of which two passed and one failed.
 
 ![The nine signals of the red dwarfs, folded at their period](results/ruleout/transits.png)
 
@@ -65,25 +96,24 @@ Gaia's data release of December 2026 lists TIC 155565608 among the stars whose p
 - **The fit was tested on the controls.** Among 43 stars it finds a curved path for two, the same two as Gaia.
 - This part was written after the checks, so no verdict depends on it.
 
-A draft paper is in [`paper/`](paper/paper.pdf). ExoFOP, the site where astronomers follow up candidates, has only accepted candidates published in a peer-reviewed journal since August 2026. The upload file is ready in [`paper/exofop/`](paper/exofop), and nothing has been sent.
+Read the [draft paper](paper/paper.pdf). ExoFOP, the site where astronomers follow up candidates, has only accepted candidates published in a peer-reviewed journal since August 2026. The upload file is ready in [`paper/exofop/`](paper/exofop), and nothing has been sent.
 
 ## Try it on a star
 
 ```bash
-pip install -r requirements.txt
 python src/search_star.py 417732194 --plot transit.png
 ```
 
-This downloads the star's light curves from NASA's public bucket, runs the three methods and prints the best periods. It takes about 20 seconds on four CPU cores and gives the same scores as the full search. The star must be one of the 57,276 red dwarfs (`data/targets.parquet`).
+This downloads the star's light curves from NASA's public bucket, runs the three methods and prints the best periods. All three methods recover a period near 5.30742 days in this example. Small differences in fitted depths can occur across runs. The star must be one of the 57,276 red dwarfs (`data/targets.parquet`).
 
 ```
 method  rank  score  period_d  transit_btjd  hours  depth_ppm  transits
    net     1   12.3   5.30742      1818.986    0.7     3837.0        13
    med     1   10.5   5.30742      1818.990    0.7     2815.0        13
-    gp     1   10.9   5.30742      1818.990    0.7     2878.0        13
+    gp     1   10.9   5.30742      1818.990    0.7     2876.0        13
 ```
 
-To see a signal with none of this project's methods, `simple_look.py` takes NASA's light curves, removes a running median and stacks the predicted transits:
+For Sun-like stars, use the [FGK guide](src/large/README.md). To inspect a dip from either sample independently, `simple_look.py` takes NASA's light curves, removes a running median and stacks the predicted transits:
 
 ```bash
 python src/simple_look.py 155565608 3.903728 3346.9483 look.png
@@ -139,29 +169,58 @@ The first point is about both searches, the others about the red dwarfs.
 - `docs/`: the plans written before the final test and before the checks, the log of the test, and the search code as it was frozen (`docs/frozen`).
 - `paper/`: the draft paper and the ExoFOP file, built from `results/`. `arxiv.sh` collects the sources for arXiv.
 
-`pytest` recomputes the published numbers from the tables, checks that the search code is still the frozen one, and finds a simulated planet with each method.
+`pytest` recomputes results from the tables, checks hashes for the archived implementation and finds a simulated planet with each method.
 
 ## Rebuilding everything
 
-Scripts run from the root of the repository.
+Run the scripts from the repository root in a separate checkout. The workflow below downloads the light curves and uses paid Modal compute to train, evaluate and search. It can replace the published tables. The score check above is sufficient to inspect the saved test.
+
+### Prepare the red dwarf sample
+
+List the light curves, read their headers in four partitions and build the sample tables.
 
 ```bash
-python src/list_lc.py             # every light curve in NASA's bucket
+python src/list_lc.py
 for i in 0 1 2 3; do python src/headers.py $i 4; done
-python src/sample.py              # the two tables that define the sample
-modal run src/modal_build.py      # 178,750 light curves
-modal run src/modal_pack.py       # two halves of the stars, 12 GB in all
+python src/sample.py
+```
+
+### Build the data and train on Modal
+
+The original build used 178,750 light curves. The packed halves of the star sample total about 12 GB.
+
+```bash
+modal run src/modal_build.py
+modal run src/modal_pack.py
+```
+
+Train both folds using the published settings.
+
+```bash
 modal run src/modal_train.py --minutes 60 --tag final --folds 0,1 --over '{"K": 16, "lr": 0.002}'
+```
+
+### Score both halves and search
+
+The fine-grid comparison runs the test with closer periods. The original run took about 45 minutes on four cores.
+
+```bash
 modal run src/modal_eval.py --n 1500 --folds 0,1 --tag final --seed 2 --methods net --out data/final_net.parquet
 modal run src/modal_eval.py --n 1500 --folds 0,1 --tag final --seed 2 --methods med,gp --out data/final_classic.parquet
 python src/score.py data/final_net.parquet data/final_classic.parquet
-python src/fine_grid.py run 500 && python src/fine_grid.py score   # the test again with closer periods, 45 minutes on 4 cores
-modal run src/modal_search.py     # then the checks above
+python src/fine_grid.py run 500 && python src/fine_grid.py score
+modal run src/modal_search.py
 ```
 
 This is the search of the red dwarfs; the steps of the other one are in [`src/large/README.md`](src/large/README.md). The checks run on an ordinary computer: `src/ruleout/run_all.sh` goes from the downloads (about 25 GB) to the tables of the paper. With `SEARCH=large` in front, it does the same for the signals of the FGK stars.
 
-The whole project cost 9.05 USD on Modal. The checks need the light curves in `data/pack`. The official lists (`data/cat`) are not included: `catalog.py` says which ones it reads. A few joins between the tables of the checks were made by hand and have no script. `modal_eval.py`, which launches the final test, was edited just before the test started, after its checksum was taken, so it is not among the frozen files.
+The original red dwarf search reported a Modal cost of 9.05 USD. This figure excludes the separate FGK workflow. The checks need the light curves in `data/pack`. The official lists (`data/cat`) are not included: `catalog.py` says which ones it reads. A few joins between the tables of the checks were made by hand and have no script. `modal_eval.py`, which launches the final test, was edited just before the test started, after its checksum was taken, so it is not among the frozen files.
+
+## Contributing
+
+Run `ruff format --check .`, `ruff check .` and `python -m pytest -q`. For search changes, include a small injected-transit example and keep the frozen implementation and published test tables intact. For a candidate follow-up, provide the TIC number, sectors, time system and a link to the observations.
+
+[Cite the code](CITATION.cff) with the revision and the sample used.
 
 ## Licence
 

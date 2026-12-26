@@ -17,7 +17,12 @@ OUT = paths.DATA + "shuffles/"
 
 
 def evidence(x, table):
-    z = np.load(f"{paths.DATA}evidence/ab_{x.tic}.npz")
+    # A full survey has its own evidence directory. A checkout can rebuild
+    # the follow-up stars alone with SEARCH=large python src/ruleout/network.py.
+    path = f"{paths.DATA}evidence/ab_{x.tic}.npz"
+    if not os.path.isfile(path):
+        path = f"{paths.DATA}ruleout/out/ab_{x.tic}.npz"
+    z = np.load(path)
     A, B, t0 = z["A"].copy(), z["B"].copy(), z["t0"]
     for p in str(x.removed_first).split() if isinstance(x.removed_first, str) else []:
         y = table[(table.tic == x.tic) & (table.period_d == float(p))].iloc[0]
@@ -29,7 +34,8 @@ def run(job):
     k, version, i0, n = job
     table = pd.read_csv(paths.SIGNALS)
     x = table.iloc[k]
-    s = pd.read_parquet(paths.DATA + "stars.parquet", filters=[("tic", "==", int(x.tic))]).iloc[0]
+    catalogue = paths.STARS if os.path.isfile(paths.STARS) else paths.DATA + "targets.parquet"
+    s = pd.read_parquet(catalogue, filters=[("tic", "==", int(x.tic))]).iloc[0]
     R, M = float(s.RADIUS), grid.mass(s.RADIUS, s.TEFF, s.LOGG)
     A, B, t0 = evidence(x, table)
     if version == "real":
@@ -53,6 +59,8 @@ def run(job):
 
 if __name__ == "__main__":
     n = int(sys.argv[1]) if len(sys.argv) > 1 else 1000
+    if n < 1:
+        raise SystemExit("The number of shuffles must be positive.")
     os.makedirs(OUT, exist_ok=True)
     t = pd.read_csv(paths.SIGNALS)
     seven = t.index[t.group == "seven"]
@@ -66,9 +74,14 @@ if __name__ == "__main__":
                 f = f"{OUT}{t.tic[k]}_{t.period_d[k]:.3f}_{version}.parquet"
                 a = time.time()
                 if not os.path.exists(f) or len(pd.read_parquet(f)) < n:
-                    q = [y for z in ex.map(run, [(k, version, i, 5) for i in range(0, n, 5)]) for y in z]
+                    q = [
+                        y
+                        for z in ex.map(run, [(k, version, i, min(5, n - i)) for i in range(0, n, 5)])
+                        for y in z
+                    ]
                     pd.DataFrame(q, columns="signal version shuffle S period_d".split()).to_parquet(f)
-                q = pd.read_parquet(f)
+                # A longer run can be reused without reporting more draws than requested.
+                q = pd.read_parquet(f).sort_values("shuffle").head(n)
                 r = dict(tic=t.tic[k], period_d=t.period_d[k], S=S, own_transits=version, shuffles=len(q))
                 r.update(
                     as_strong=int((q.S >= S).sum()),

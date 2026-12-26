@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "Please cite this repository and record the commit you used."
+type: software
+title: "Finding planets in raw TESS light curves"
+authors:
+  - family-names: Lemonnier
+    given-names: Hugo
+repository-code: "https://github.com/hlemonnier/red-dwarf-planet-finder"
+license: MIT
+keywords:
+  - astronomy
+  - exoplanets
+  - TESS
+  - transit search

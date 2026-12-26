@@ -35,6 +35,8 @@ def download(tic, P=None):
 
     with cf.ThreadPoolExecutor(8) as ex:
         r = [(s, g) for s, g in zip(d.sector, ex.map(one, d.key)) if g is not None]
+    if not r:
+        raise SystemExit(f"TIC {tic} has no usable light curves after quality filtering.")
     CLOCK[tic] = np.array([np.polyval(m["cf"], np.arange(lc.NB)) for _, (_, m) in r])
     f, x = zip(*(lc.split(g) for _, (g, _) in r))
     # stored as in the training set: half precision
@@ -92,15 +94,20 @@ if __name__ == "__main__":
     a = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     a.add_argument("tic", type=int)
     a.add_argument("--plot")
-    a.add_argument("--methods", default="net,med,gp")
-    a = a.parse_args()
-    F, X, t0, sectors = download(a.tic)
-    print(f"TIC {a.tic}: {len(F)} light curves, sectors {', '.join(map(str, sectors))}")
-    r = search(a.tic, F, X, t0, a.methods.split(","))
+    a.add_argument("--methods", default="net,med,gp", help="Comma-separated subset of net,med,gp")
+    args = a.parse_args()
+    if stars.LARGE:
+        a.error("Unset SEARCH to search a red dwarf. For FGK stars follow src/large/README.md.")
+    methods = [method.strip() for method in args.methods.split(",")]
+    if any(method not in ("net", "med", "gp") for method in methods):
+        a.error("--methods must be a comma-separated subset of net,med,gp")
+    F, X, t0, sectors = download(args.tic)
+    print(f"TIC {args.tic}: {len(F)} light curves, sectors {', '.join(map(str, sectors))}")
+    r = search(args.tic, F, X, t0, methods)
     print(
         r.round({"score": 1, "period_d": 5, "transit_btjd": 3, "hours": 1, "depth_ppm": 0}).to_string(
             index=False
         )
     )
-    if a.plot and len(r):
-        plot(a.tic, F, t0, r.iloc[0], a.plot)
+    if args.plot and len(r):
+        plot(args.tic, F, t0, r.iloc[0], args.plot)

@@ -4,7 +4,19 @@ Same idea as for the red dwarfs, on 278,071 stars from 3,950 to 7,500 K: the net
 
 Run everything from the root of the repository. `data/large/` holds the downloads and is not in git, apart from the six small tables that the checks of `src/ruleout/` read.
 
-## What you need first
+## Recheck the reported stars
+
+Use the [project environment](../../README.md#recheck-the-scores-offline) from the root of the checkout. To verify the saved results without downloading observations, run `python -m pytest -q tests/test_large.py tests/test_ruleout.py`.
+
+To rebuild the neural-network evidence used by the follow-up, run the command below. It downloads the light curves listed in `data/large/todo.parquet` for the six stars, uses the FGK network trained on the other half of the sample and preserves the second half of long sectors 97 and 98.
+
+```bash
+SEARCH=large python src/ruleout/network.py
+```
+
+This creates one file per star under `data/large/ruleout/out/`. The files include the observation times and all nine trial durations. This step does not retrain the network. The shuffle check can use these files and the bundled `targets.parquet` when the full survey files are absent. Run it in a separate checkout because it writes `results/large/shuffles.csv`. Its first argument is the number of shuffles per signal and version.
+
+## What you need for the full survey
 
 | File in `data/large/` | What it is | Where it comes from |
 | --- | --- | --- |
