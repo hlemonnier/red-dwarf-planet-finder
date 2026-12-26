@@ -39,13 +39,15 @@ def run(a):
 if __name__ == "__main__":
     T = [int(t) for t in sys.argv[2].split(",")]
     n = int(sys.argv[1])
+    if n < 1:
+        raise SystemExit("The number of shuffles must be positive.")
     for _, x in s[s.tic.isin(T) & (s.kind == paths.NEW)].iterrows():
         t = paths.name(x.tic, x.P)
         a = time.time()
         r = run((x, -1, 1))
         dt = time.time() - a
         print(t, "real", r[0][2:], "%.1f s" % dt, flush=True)
-        J = [(x, i, 5) for i in range(0, n, 5)]
+        J = [(x, i, min(5, n - i)) for i in range(0, n, 5)]
         with cf.ProcessPoolExecutor(4) as ex:
             q = [x for y in ex.map(run, J) for x in y]
         d = pd.DataFrame(q, columns="tic j S P".split())

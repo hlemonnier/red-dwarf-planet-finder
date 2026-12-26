@@ -11,16 +11,27 @@ def shuffles():
     """how many of 1000 shuffled light curves reach the score of each signal, its own transits left in"""
     if stars.LARGE:  # made by src/large/shuffle.py
         q = pd.read_csv("results/large/shuffles.csv").query("own_transits == 'kept' and shuffles == 1000")
+        # A missing peak can never count as zero exceedances.
+        q = q[np.isfinite(q.S) & q.as_strong.between(0, 1000)]
         return pd.Series(q.as_strong.values, [paths.name(t, p) for t, p in zip(q.tic, q.period_d)])
     s = pd.read_parquet(paths.SIGNALS)
     s["name"] = [paths.name(t, p) for t, p in zip(s.tic, s.P)]
-    found = {x["name"]: f"{OUT}shuf_{x['name']}.parquet" for _, x in s.iterrows()}
-    d = {
-        k: (pd.read_parquet(f).S, s.score[s["name"] == k].iloc[0])
-        for k, f in found.items()
-        if os.path.exists(f)
-    }
-    return pd.Series({k: int((S >= limit).sum()) for k, (S, limit) in d.items() if len(S) >= 1000})
+    counts = {}
+    for x in s.itertuples():
+        f = f"{OUT}shuf_{x.name}.parquet"
+        if not os.path.exists(f):
+            continue
+        q = pd.read_parquet(f)
+        # This check is defined for the 1,000 distinct, numbered trials in the plan.
+        if (
+            len(q) == 1000
+            and np.array_equal(np.sort(q.j), np.arange(1000))
+            and (q.tic == x.tic).all()
+            and np.isfinite(q.S).all()
+            and np.isfinite(x.score)
+        ):
+            counts[x.name] = int((q.S >= x.score).sum())
+    return pd.Series(counts, dtype=int)
 
 
 def table(kind=paths.NEW):

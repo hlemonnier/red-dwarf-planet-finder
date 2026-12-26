@@ -274,6 +274,24 @@ def ab(m, F, X, amp):
         )
 
 
+def inference_batches(m, f, h, x, dv):
+    """Use the survey batch size, padding and stored precision for any number of stars."""
+    import torch
+
+    bs = 64
+    for k in range(0, len(f), bs):
+        F = full(torch.from_numpy(f[k : k + bs]).to(dv), torch.from_numpy(h[k : k + bs]).to(dv))
+        X = torch.from_numpy(x[k : k + bs]).to(dv)
+        r = len(F)
+        if r < bs:
+            F, X = (
+                torch.cat([F, F[:1].expand(bs - r, -1, -1)]),
+                torch.cat([X, X[:1].expand(bs - r, -1, -1)]),
+            )
+        a, b, s = ab(m, F, X, dv == "cuda")
+        yield r, F, X, a.half(), b.half(), s
+
+
 def infer(V, ids, tag, fold):
     """network on whole shards. Writes a, b (float16, units of the white noise), the noise, and the strongest dip of a plain box filter"""
     import torch, concurrent.futures as cf
@@ -299,23 +317,13 @@ def infer(V, ids, tag, fold):
         if j is not None:
             fut.append((j, rd.submit(load, V, j)))
         O = []
-        bs = 64
-        for k in range(0, len(f), bs):
-            F = full(torch.from_numpy(f[k : k + bs]).to(dv), torch.from_numpy(h[k : k + bs]).to(dv))
-            X = torch.from_numpy(x[k : k + bs]).to(dv)
-            r = len(F)
-            if r < bs:
-                F, X = (
-                    torch.cat([F, F[:1].expand(bs - r, -1, -1)]),
-                    torch.cat([X, X[:1].expand(bs - r, -1, -1)]),
-                )
-            a, b, s = ab(m, F, X, dv == "cuda")
+        for r, F, _, a, b, s in inference_batches(m, f, h, x, dv):
             with torch.no_grad():
                 c, d, _ = matched(F, 433)
                 z = (c / (d + 1e-6).sqrt()).masked_fill(mask(F[:, 0]), 0).nan_to_num(0, 0, 0)
                 v, w = z.flatten(1).max(1)
                 dep = torch.gather((c / (d + 1e-6)).flatten(1), 1, w[:, None])[:, 0] * s
-            O.append([y[:r].cpu().numpy() for y in (a.half(), b.half(), s, v, w, dep)])
+            O.append([y[:r].cpu().numpy() for y in (a, b, s, v, w, dep)])
         O = [np.concatenate(y) for y in zip(*O)]
         n += len(f)
         W.append(

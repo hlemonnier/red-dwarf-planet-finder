@@ -4,7 +4,31 @@ Same idea as for the red dwarfs, on 278,071 stars from 3,950 to 7,500 K: the net
 
 Run everything from the root of the repository. `data/large/` holds the downloads and is not in git, apart from the six small tables that the checks of `src/ruleout/` read.
 
+## Recheck the reported stars
+
+Use the [project environment](../../README.md#recheck-the-scores-offline) from the root of the checkout. To verify the saved results without downloading observations, run `python -m pytest -q tests/test_large.py tests/test_ruleout.py`.
+
+To rebuild the neural-network evidence used by the follow-up, run the command below. It downloads the light curves listed in `data/large/todo.parquet` for the six stars, uses the FGK network trained on the other half of the sample and preserves the second half of long sectors 97 and 98.
+
+```bash
+SEARCH=large python src/ruleout/network.py
+```
+
+The six files under `data/large/ruleout/out/` contain the observation times and all nine trial durations. This step uses the published weights. The test in [test_ruleout_rebuild.py](../../tests/test_ruleout_rebuild.py) compares both ways of rebuilding a star from the same input, including the survey’s intermediate rounding.
+
+To check the seven signals, work in a separate checkout. The command replaces `results/large/shuffles.csv`. It can read the six files above and the bundled `targets.parquet` without rebuilding the survey.
+
+```bash
+python src/large/shuffle.py 1000 2
+```
+
+The first argument sets the number of draws per signal and version. The second sets the number of worker processes. For a short check, use `7 2` and expect fourteen rows with seven draws each. Only the full 1,000 draws count toward the published decision rule. If the observations or stellar parameters change, rerunning the command recomputes the affected draws. A missing peak stops the comparison.
+
+Compare the measured scores in the `S` column with the [published table](../../results/large/shuffles.csv). A CPU rebuild of the six stars matched all seven scores to two decimal places. The largest absolute difference before rounding was 0.00033.
+
 ## What you need first
+
+The full survey requires the following additional inputs.
 
 | File in `data/large/` | What it is | Where it comes from |
 | --- | --- | --- |
