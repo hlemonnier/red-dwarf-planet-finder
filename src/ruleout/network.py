@@ -10,7 +10,7 @@ def large_evidence(tic, rows):
     """Read the FGK input files directly. The rule-out cache is the output of this step."""
     # The survey scripts use top-level imports (notably net9 inside stages).
     sys.path.append(str(paths.ROOT / "src" / "large"))
-    import lcfast, requests, stages, torch
+    import lcfast, requests, stages
 
     pieces = []
     for row in rows.sort_values("sector").itertuples():
@@ -26,23 +26,33 @@ def large_evidence(tic, rows):
         raise SystemExit(f"TIC {tic} has no usable FGK observations in {paths.READ}.")
     pieces.sort(key=lambda item: item[2]["t0"])
     fluxes, aux, metadata, sectors = zip(*pieces)
-    f = torch.tensor(np.stack(fluxes))
-    # Match the survey's stored mean and half-precision offsets and auxiliary channels.
-    F = stages.full(f[:, 0], (f[:, 1:] - f[:, :1]).half())
-    X = torch.tensor(np.stack(aux)).half()
+    f = np.stack(fluxes)
+    # Use the same on-disk input types and padded batches as the survey.
+    mean = f[:, 0].astype(np.float32)
+    offsets = (f[:, 1:] - f[:, :1]).astype(np.float16)
+    x = np.stack(aux).astype(np.float16)
     model = stages.network(f"data/models/large_{1 - tic % 2}.pt")
-    a, b, scale = stages.ab(model, F, X, False)
-    # stages.infer stores the network outputs as float16. star_data then
-    # restores physical units in float64 before exporting float32 evidence.
-    scale = scale.numpy().astype(float)[:, None, None]
+    batches = []
+    for n, F, X, a, b, scale in stages.inference_batches(model, mean, offsets, x, "cpu"):
+        # Restore physical units as in large/star_data.py, excluding the padding.
+        scale = scale[:n].numpy().astype(float)[:, None, None]
+        batches.append(
+            (
+                (a[:n].numpy() / scale).astype(np.float32),
+                (b[:n].numpy() / scale**2).astype(np.float32),
+                F[:n].numpy(),
+                X[:n].float().numpy(),
+            )
+        )
+    A, B, flux, channels = (np.concatenate(parts) for parts in zip(*batches))
     clock = np.array(
         [np.polyval([m["c3"], m["c2"], m["c1"], m["t0"]], np.arange(lcfast.NB)) for m in metadata]
     )
     return dict(
-        A=(a.half().numpy() / scale).astype(np.float32),
-        B=(b.half().numpy() / scale**2).astype(np.float32),
-        F=F.numpy(),
-        X=X.float().numpy(),
+        A=A,
+        B=B,
+        F=flux,
+        X=channels,
         t0=clock[:, 0],
         sec=np.array(sectors),
         clock=clock,
