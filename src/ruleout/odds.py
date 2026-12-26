@@ -156,7 +156,9 @@ def use_hidden(tic):
     ml.lnprior_background = lambda n, x: background(n, np.interp(x, contrasts, seps))
 
 
-PAIRS = {178807399: 0.42}  # mass of the second star, from its absolute magnitude in G (9.6), like GJ 411 and GJ 436
+PAIRS = {
+    178807399: 0.42
+}  # mass of the second star, from its absolute magnitude in G (9.6), like GJ 411 and GJ 436
 
 
 def use_known(mass, primary):

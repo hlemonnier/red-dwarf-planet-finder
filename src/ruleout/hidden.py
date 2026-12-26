@@ -17,7 +17,9 @@ from scipy.optimize import minimize
 from stars import mass
 
 JUPITER = 1 / 1047.57
-SEEN = pd.read_csv("results/ruleout/gaia_completeness.csv")  # made with the first signals, valid for all stars
+SEEN = pd.read_csv(
+    "results/ruleout/gaia_completeness.csv"
+)  # made with the first signals, valid for all stars
 RINGS = sorted(SEEN.arcsec_from.unique())
 # mass and absolute G magnitude of GJ 887, GJ 436, GJ 411, GJ 876, Barnard's star, GJ 1061, Proxima and TRAPPIST-1 (Gaia DR4)
 YARDSTICK = [(0.49, 8.97), (0.44, 9.68), (0.39, 9.55), (0.346, 10.56), (0.162, 11.93), (0.125, 13.19), (0.122, 13.45), (0.09, 15.15)]  # fmt: skip

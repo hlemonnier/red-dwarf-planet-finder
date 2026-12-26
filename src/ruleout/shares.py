@@ -30,5 +30,7 @@ if __name__ == "__main__":
     s = pd.read_parquet(paths.SIGNALS).query("tic == @TIC")
     hours = 0.75 * fold.DUR[s.d] * fold.DT * 24 + 1 / 6
     signals = [[float(p), float(e), round(float(h), 2)] for p, e, h in zip(s.P, s.ep, hours)]
-    shares = {str(int(q.sector)): dict(nasa=round(q.nasa, 4), pixels=round(q.pixels, 4)) for q in r.itertuples()}
+    shares = {
+        str(int(q.sector)): dict(nasa=round(q.nasa, 4), pixels=round(q.pixels, 4)) for q in r.itertuples()
+    }
     json.dump({str(TIC): dict(signals=signals, shares=shares)}, open(crowded.FILE, "w"), indent=1)

@@ -9,7 +9,9 @@ import numpy as np
 
 import stars
 
-FILE = stars.FOLDER + "crowded.json"  # star -> its signals (period, date, hours to mask on each side) and shares by sector
+FILE = (
+    stars.FOLDER + "crowded.json"
+)  # star -> its signals (period, date, hours to mask on each side) and shares by sector
 STARS = {int(k): v for k, v in json.load(open(FILE)).items()} if os.path.exists(FILE) else {}
 
 

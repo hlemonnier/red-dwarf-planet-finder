@@ -1,26 +1,30 @@
-# Finding planets around red dwarfs in raw TESS light curves
+# Finding planets in raw TESS light curves
 
-Red dwarfs are the stars around which TESS can see Earth-sized planets, but their spots and flares hide the transits. Classical searches flatten the star first, then look for dips that repeat. Here a neural network reads the light curve with its spots and flares in place, next to three copies with the slow changes removed, and says for every moment how deep a transit could be there and how sure it is. These answers are log-likelihoods, so they add up over years of data and the search for a period stays the classical one.
+Spots and flares hide the transits of small planets, above all around red dwarfs, the stars where TESS can see planets as small as the Earth. Classical searches flatten the star first, then look for dips that repeat. Here a neural network reads the light curve with its spots and flares in place, next to three copies with the slow changes removed, and says for every moment how deep a transit could be there and how sure it is. These answers are log-likelihoods, so they add up over years of data and the search for a period stays the classical one.
 
-**Result.** On 3,000 stars that no method had seen, each with one simulated planet, the network finds 46.8% of the planets at a 5% false alarm rate. A Gaussian process in the manner of [nuance](https://arxiv.org/abs/2402.06835) finds 41.0%, and a running median 32.7%.
+**Result.** On 3,000 stars that no method had seen, each with one simulated planet, the network finds 46.8% of the planets at a 5% false alarm rate. A Gaussian process in the manner of [nuance](https://arxiv.org/abs/2402.06835) finds 41.0%, and a running median 32.7%. After more training on hotter stars (types F, G and K), it finds 58.1% against 51.4% on 296 of them.
 
 ![Planets found, by radius](docs/recovery.png)
 
-The network then searched 57,276 red dwarfs. It leaves 22 strong signals that are on no official list. Others had already reported 11 of them and 2 are in the results of NASA's own search. The other 9 went through thirteen checks meant to rule them out, with limits written before each check was run. Three of them are left as candidates that nobody had posted: TIC 155565608, TIC 34518642 and TIC 220473814. Two more pass but wait for new data, and one is rejected. Other people had already posted the last three, of which two pass and one is rejected. **None is a confirmed planet.** All 22 are in [`results/candidates_22.csv`](results/candidates_22.csv).
+The network then searched 57,276 red dwarfs and 278,071 FGK stars. Sixteen signals that no official list has went through thirteen checks meant to rule them out, with written limits. **Eight of them are left as candidates that nobody had posted**, three around red dwarfs and five around hotter stars. Two more pass but wait for new data, and three are rejected. Other people had already posted the last three, of which two pass and one is rejected. **None is a confirmed planet.**
 
-![The nine signals, folded at their period](results/ruleout/transits.png)
+![The nine signals of the red dwarfs, folded at their period](results/ruleout/transits.png)
+
+![The signals of the FGK stars, folded at their period](results/ruleout_large/transits.png)
 
 *Grey: data that the search read. Blue: data that it never read. The period and date of each curve come from both.*
 
-## Trying to rule out the nine signals
+## Trying to rule out sixteen signals
 
-The checks and their limits are in [`docs/vetting_plan.md`](docs/vetting_plan.md). Every number behind a verdict is in [`results/ruleout/verdicts.csv`](results/ruleout/verdicts.csv).
+The checks and their limits are in [`docs/vetting_plan.md`](docs/vetting_plan.md). Every number behind a verdict is in [`results/ruleout/verdicts.csv`](results/ruleout/verdicts.csv) for the red dwarfs and [`results/ruleout_large/verdicts.csv`](results/ruleout_large/verdicts.csv) for the FGK stars.
+
+**Red dwarfs**
 
 | Star | Period (days) | Earth radii | Shuffles that do as well, of 1,000 | Chance of a false positive | With Gaia DR4 | Verdict | Note |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | TIC 155565608 | 3.904 | 1.5 | 0 | 34% | 4.1% | survivor | Something pulls on the star, see below |
 | TIC 34518642 | 1.168 | 1.3 | 0 | 11% | 2.0% | survivor | Faint star, no speed measurement possible |
-| TIC 220473814 | 4.879 | 1.1 | 0 | 18% | 2.0% | survivor | A faint star 9 arcseconds away is not excluded |
+| TIC 220473814 | 4.879 | 1.1 | 0 | 18% | 2.0% | survivor | A faint star 9 arcseconds away is not excluded. Two other searches had met the signal without keeping it |
 | TIC 27305542 | 2.142 | 1.2 | 0 | 10% | 1.9% | unproven | No unseen data yet |
 | TIC 96202086 | 15.795 | 1.1 | 1 | 6% | 6.0% | unproven | One unseen transit, too few to tell |
 | TIC 92350382 | 12.881 | 1.7 | 208 | 4% | 0.4% | rejected | A second dip, and 208 of 1,000 shuffles do as well |
@@ -28,9 +32,24 @@ The checks and their limits are in [`docs/vetting_plan.md`](docs/vetting_plan.md
 | TIC 239585318 | 1.984 | 1.5 | 0 | 24% | 2.1% | rejected | The chance that a neighbour makes the dip is 16%, above the limit of 10%. Posted by eumemic and ahrazzle, and by [AClaybrook](https://github.com/AClaybrook) |
 | TIC 257484286 | 6.196 | 2.2 | 10 | 4% | 0.5% | survivor | Posted by eumemic and ahrazzle; 10 of 1,000 shuffles do as well, exactly at the limit |
 
+**FGK stars** (the last two were posted by others and are here for comparison)
+
+| Star | Period (days) | Earth radii | Shuffles that do as well, of 1,000 | Chance of a false positive | With Gaia DR4 | Verdict | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| TIC 408248459 | 9.539 | 2.3 | ? | 4% | ? | running | A raw peak in the output of [jyoush](https://github.com/jyoush/TESS_Transit_Search). Another candidate of this star is known at 3.29 days |
+| TIC 806647328 | 5.891 | 2.2 | ? | 19% | ? | running | Twin stars; which one is unknown. A raw peak in the output of [desenyon](https://github.com/desenyon/PlanetFinder) |
+| TIC 263971927 | 4.340 | 1.5 | ? | 10% | ? | running | Found on no list |
+| TIC 178807399 | 5.985 | 1.7 | ? | 7% | ? | running | Found on no list. The star is double: the planet has 1.7 Earth radii around the brighter star (66%) or about 3 around the fainter one (34%) |
+| TIC 233711812 | 2.928 | 0.8 | ? | 6% | ? | running | Found on no list. The smallest and the least certain: its score is 6.1, below the main limit of 7 |
+| TIC 610481 | 7.767 | 2.5 | ? | 22% | ? | rejected | The chance that a neighbour makes the dip is 18%, above the limit of 10%, although the pixels exclude that star |
+| TIC 806647328 | 2.337 | 1.5 | ? | 14% | ? | rejected | Its transits differ in depth more than chance allows |
+| TIC 806647328 | 2.861 | 2.2 | ? | 7% | ? | running | Posted before by NASA's search and [ExoMiner++](https://zenodo.org/records/17707413) |
+| TIC 806647328 | 6.827 | 2.5 | ? | 6% | ? | running | Posted before by the same two |
+
 - **Survivor:** passes the checks and is seen again in data that the search never read. **Unproven:** passes, but there is no such data, or too little. **Rejected:** fails a check.
-- **The same checks were run on controls.** They reject all 12 known false positives, one of them only just, and 2 of 24 known planets by mistake.
+- **The same checks were run on controls.** @@CONTROLS@@
 - **The chance of a false positive** comes from [TRICERATOPS](https://github.com/stevengiacalone/triceratops), which assumes that the dip is real. That is why it is low even for TIC 92350382, which is rejected. "With Gaia DR4" uses what Gaia says about companion stars, and leaves out the neighbours that the pixels exclude.
+- **The checks of the FGK stars are not blind.** The limits are the same, word for word, but earlier results of these signals were known, and all of them had been kept because they come back in data that the search never read ([`docs/vetting_plan_large.md`](docs/vetting_plan_large.md)).
 - **What a survivor still needs:** a spectrum and a sharp image, from a telescope on the ground. No light curve can replace them.
 
 ## Something pulls on the star of the best signal
@@ -55,7 +74,7 @@ pip install -r requirements.txt
 python src/search_star.py 417732194 --plot transit.png
 ```
 
-This downloads the star's light curves from NASA's public bucket, runs the three methods and prints the best periods. It takes about 20 seconds on four CPU cores and gives the same scores as the full search. The star must be one of the 57,276 of the sample (`data/targets.parquet`).
+This downloads the star's light curves from NASA's public bucket, runs the three methods and prints the best periods. It takes about 20 seconds on four CPU cores and gives the same scores as the full search. The star must be one of the 57,276 red dwarfs (`data/targets.parquet`).
 
 ```
 method  rank  score  period_d  transit_btjd  hours  depth_ppm  transits
@@ -70,10 +89,24 @@ To see a signal with none of this project's methods, `simple_look.py` takes NASA
 python src/simple_look.py 155565608 3.903728 3346.9483 look.png
 ```
 
-The dip shows for the three survivors: 272 ppm against a scatter of 47 for TIC 155565608, 2,339 against 273 for TIC 34518642 (`1.168172 3201.3043`) and 285 against 61 for TIC 220473814 (`4.879211 2602.4285`).
+The dip shows for the eight survivors, some more clearly than others:
+
+| Star | Period and date to type | Dip (ppm) | Scatter (ppm) |
+| --- | --- | --- | --- |
+| TIC 155565608 | `3.903728 3346.9483` | 272 | 47 |
+| TIC 34518642 | `1.168172 3201.3043` | 2,339 | 273 |
+| TIC 220473814 | `4.879211 2602.4285` | 285 | 61 |
+| TIC 806647328 | `5.89092 2674.735` | 1,281 | 279 |
+| TIC 178807399 | `5.985249 3307.219` | 485 | 140 |
+| TIC 263971927 | `4.340432 2708.991` | 370 | 124 |
+| TIC 408248459 | `9.539228 3321.728` | 506 | 257 |
+| TIC 233711812 | `2.928340 2652.480` | 41 | 22 |
 
 ## What the numbers do not show
 
+The first point is about both searches, the others about the red dwarfs.
+
+- **On the FGK stars the lead at a 1% false alarm rate rests on few stars.** That rate was the main number of the plan ([`docs/plan_large.md`](docs/plan_large.md)). On 296 stars the network finds 42.2% against 33.4% for the Gaussian process, with three control stars above the threshold. On the most variable stars the network does not beat it.
 - **At a 1% false alarm rate the lead is not proven:** 32.4% against 30.8% for the Gaussian process, 95% interval of the difference −0.9 to +6.1 points. If stars with known signals stay in the control sample, the Gaussian process is slightly ahead, also within chance.
 - **On the 272 known candidates of the sample the two tie:** each finds 257, the running median 234, each above its own threshold at 5% false alarms.
 - **The main number changed once.** The plan first compared the methods at 1%. It moved to 5% after the 400-star pilot and before the final test ([`docs/plan.md`](docs/plan.md)).

@@ -17,7 +17,11 @@ def download(tic, P=None):
     if stars.LARGE:  # already read by src/large, which keeps sectors 97 and 98 whole
         z = np.load(f"{stars.FOLDER}ruleout/out/ab_{tic}.npz")
         CLOCK[tic] = z["clock"]
-        F = z["F"] if P is None else crowded.evidence(tic, P, *(z[k] for k in ("A", "B", "F", "t0", "sec")))[2]
+        F = (
+            z["F"]
+            if P is None
+            else crowded.evidence(tic, P, *(z[k] for k in ("A", "B", "F", "t0", "sec")))[2]
+        )
         return F, z["X"], z["t0"], z["sec"]
     d = pd.read_parquet(stars.TODO)
     d = d[d.tic == tic].sort_values("sector")

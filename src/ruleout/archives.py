@@ -156,7 +156,9 @@ def neighbour(r, f):
         z = (d.y[k] - 1) / d.e[k]
         d.loc[k, "e"] *= max(1, 1.4826 * np.median(np.abs(z)))  # real scatter
     core = d[(d.h.abs() < f.duration_h / 4) & d.clean]
-    o = dict(tic=r.tic, P=r.P, neighbour=r.source_id, sep_arcsec=r.sep, eclipse_needed=r.need, measurements=len(d))
+    o = dict(
+        tic=r.tic, P=r.P, neighbour=r.source_id, sep_arcsec=r.sep, eclipse_needed=r.need, measurements=len(d)
+    )
     o.update(during_transit=len(core), faintest=d.y[d.clean].min())
     if len(core):
         w = core.e**-2.0

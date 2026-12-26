@@ -17,7 +17,9 @@ plt.rcParams["axes.grid"] = False
 
 def folded(tic, P=None):
     """hours from mid-transit, brightness and error (%) of both sets of data, and the fitted transit"""
-    x = timing.s[(timing.s.tic == tic) & (timing.s.kind == paths.NEW if P is None else timing.s.P == P)].iloc[0]
+    x = timing.s[(timing.s.tic == tic) & (timing.s.kind == paths.NEW if P is None else timing.s.P == P)].iloc[
+        0
+    ]
     r = pd.read_parquet(paths.WORK + "out/refit.parquet").query("tic == @tic and P0 == @x.P").iloc[0]
     D = fold.DUR[x.d] * fold.DT
     F, _, t0, _ = search_star.download(tic, x.P)
@@ -100,7 +102,9 @@ def upload(tic):
 def figure(tics, path, cols=3):
     """one panel per signal, the new ones first where a star has several"""
     s = timing.s[timing.s.kind.isin(paths.CHECKED)]
-    each = [(x.tic, x.P) for t in tics for x in s[s.tic == t].sort_values("kind", ascending=False).itertuples()]
+    each = [
+        (x.tic, x.P) for t in tics for x in s[s.tic == t].sort_values("kind", ascending=False).itertuples()
+    ]
     rows = int(np.ceil(len(each) / cols))
     fig, axes = plt.subplots(rows, cols, figsize=(3.5 * cols, 2.7 * rows + 0.5), squeeze=False)
     for ax, signal in zip(axes.flat, each):

@@ -33,7 +33,9 @@ if __name__ == "__main__":
     for x, L in mixes.pairs():
         for name, m in (("as is", ()), ("other signals masked", L)):
             _, dip, rise = scan(x, m)
-            o.append(dict(tic=x.tic, P=x.P, data=name, phase=dip[0], S=dip[1], ppm=dip[2], strongest_rise=-rise[1]))
+            o.append(
+                dict(tic=x.tic, P=x.P, data=name, phase=dip[0], S=dip[1], ppm=dip[2], strongest_rise=-rise[1])
+            )
     o = pd.DataFrame(o)
     o.to_parquet(timing.H + "out/second_dip.parquet")
     print(o.round(2).to_string())

@@ -29,6 +29,8 @@ def table(kind=paths.NEW):
         r = dict(tic=tic, period_d=x.P, score=x.score)
         if new:
             r["posted_by"] = posted.who.get(name, "")
+            # a star that others looked at and set aside, or a raw peak of their search, is still not posted by them
+            r["posted_as_candidate"] = posted.what.get(name, "").startswith("candidate")
             r["2 mix"] = "fail" if name in mix.index and mix.fail[name] else "pass"
         u = un.loc[key]
         r.update(
@@ -91,8 +93,9 @@ def table(kind=paths.NEW):
                 nfpp_after=np.mean(b["NFPP"]),
             )
             r["11 odds"] = "fail" if r["fpp"] > 0.5 or r["nfpp"] > 0.1 else "pass"
-        f = f"{OUT}odds_gaia_{name}.json"
-        if os.path.exists(f):  # with hidden.py, written after the checks: no verdict depends on it
+        # with hidden.py, or with the companion that Gaia shows; written after the checks: no verdict depends on it
+        pair, f = f"{OUT}odds_pair_{name}.json", f"{OUT}odds_gaia_{name}.json"
+        if os.path.exists(f := pair if os.path.exists(pair) else f):
             (q,) = json.load(open(f))["odds"].values()
             r.update(fpp_dr4=np.mean(q["FPP"]), fpp_dr4_err=np.std(q["FPP"]), nfpp_dr4=np.mean(q["NFPP"]))
         if new:
