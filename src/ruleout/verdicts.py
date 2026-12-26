@@ -8,8 +8,8 @@ OUT = paths.WORK + "out/"
 
 
 def table(kind=paths.NEW):
-    """the nine signals, or a group of controls ("planet", "impostor"), for which checks 2, 9, 10 and 12 were not made"""
-    new = kind == paths.NEW
+    """the new signals, or a group of controls ("planet", "impostor"), for which checks 2, 9, 10 and 12 were not made"""
+    new = kind in paths.CHECKED
     s = pd.read_parquet(paths.SIGNALS)
     s = s[s.kind == kind]
     read = lambda f: pd.read_parquet(f"{OUT}{f}.parquet")
@@ -18,17 +18,18 @@ def table(kind=paths.NEW):
     speeds = pd.read_csv(paths.RESULTS + "speeds.csv").set_index("signal")
     star = pd.read_pickle(f"{OUT}star_{kind}.pkl")
     if new:
-        posted = pd.read_csv(paths.RESULTS + "already_posted.csv").set_index("tic")
-        mix, bg, plates = read("mixes").set_index("tic"), read("bg").set_index("tic"), read("plates")
-        dip = read("second_dip").query("data != 'as is'").set_index("tic")
-        dims = pd.read_csv(paths.RESULTS + "neighbours.csv")
+        named = lambda d: d.set_index(pd.Index([paths.name(t, p) for t, p in zip(d.tic, d.P)]))
+        posted = named(pd.read_csv(paths.RESULTS + "already_posted.csv").rename(columns={"period_d": "P"}))
+        mix, bg, plates = named(read("mixes")), named(read("bg")), read("plates")
+        dip = named(read("second_dip").query("data != 'as is'"))
+        dims = named(pd.read_csv(paths.RESULTS + "neighbours.csv"))
     rows = []
     for x in s.itertuples():
-        tic, key = x.tic, (x.tic, x.P)
+        tic, key, name = x.tic, (x.tic, x.P), paths.name(x.tic, x.P)
         r = dict(tic=tic, period_d=x.P, score=x.score)
         if new:
-            r["posted_by"] = posted.who.get(tic, "")
-            r["2 mix"] = "fail" if tic in mix.index and mix.fail[tic] else "pass"
+            r["posted_by"] = posted.who.get(name, "")
+            r["2 mix"] = "fail" if name in mix.index and mix.fail[name] else "pass"
         u = un.loc[key]
         r.update(
             unseen_snr=u.un_S,
@@ -45,7 +46,7 @@ def table(kind=paths.NEW):
                 "fail" if (u.un_p > 0.05 and u.un_exp > 4) or abs(u["diff"]) > 3 else "undecided"
             )
         r["4 raw brightness"] = "fail" if raw.fail[key] else "pass"
-        c = star[paths.name(tic, x.P)]
+        c = star[name]
         c = c[(c.need < 1.5) & (c.sep < 205)]
         far, near = c[c.sep > 10], c[c.sep <= 10]
         best = c.sort_values("dchi").iloc[0]
@@ -64,21 +65,21 @@ def table(kind=paths.NEW):
             "fail" if (t.n >= 5 and t.big > 0.5) or t.chi_p < 0.01 or t.half_sig > 3 else "pass"
         )
         r["7 instrument"] = "fail" if t.ratio < 0.75 else "pass"
-        second = dip.S[tic] if new and tic in dip.index else t.sec_S
+        second = dip.S[name] if new and name in dip.index else t.sec_S
         r.update(odd_even_sigma=t.oe_sig, second_dip_sigma=second)
         r["8 two stars"] = "fail" if t.oe_sig > 3 or second > 4 else "pass"
         if new:
             for k in ("ruwe", "speed_scatter_km_s", "heaviest_companion_jupiters"):
-                r[k] = bg[k][tic]
+                r[k] = bg[k][name]
             r["moved_arcsec"] = plates[plates.tic == tic].moved.max()
-            # the pictures were judged by eye: results/ruleout/plates.png
+            # the pictures were judged by eye: plates.png
             r["9 background star"] = "pass" if r["moved_arcsec"] >= 4 else "not tested"
-            f = f"{OUT}shuf_{tic}.parquet"
+            f = f"{OUT}shuf_{name}.parquet"
             r["10 chance"] = "running"
             if os.path.exists(f) and len(q := pd.read_parquet(f)) >= 1000:
                 r.update(shuffles_as_strong=int((q.S >= x.score).sum()), shuffle_p=(q.S >= x.score).mean())
                 r["10 chance"] = "fail" if r["shuffle_p"] > 0.01 else "pass"
-        f = f"{OUT}odds_{paths.name(tic, x.P)}.json"
+        f = f"{OUT}odds_{name}.json"
         r["11 odds"] = "running"
         if os.path.exists(f):
             q = json.load(open(f))["odds"]
@@ -90,17 +91,17 @@ def table(kind=paths.NEW):
                 nfpp_after=np.mean(b["NFPP"]),
             )
             r["11 odds"] = "fail" if r["fpp"] > 0.5 or r["nfpp"] > 0.1 else "pass"
-        f = f"{OUT}odds_gaia_{paths.name(tic, x.P)}.json"
+        f = f"{OUT}odds_gaia_{name}.json"
         if os.path.exists(f):  # with hidden.py, written after the checks: no verdict depends on it
             (q,) = json.load(open(f))["odds"].values()
             r.update(fpp_dr4=np.mean(q["FPP"]), fpp_dr4_err=np.std(q["FPP"]), nfpp_dr4=np.mean(q["NFPP"]))
         if new:
-            c = dims[dims.tic == tic]["12 neighbours"]
+            c = dims[dims.index == name]["12 neighbours"]
             # nothing left to test when check 5 excludes every other star
             r["12 neighbours"] = (
                 "fail" if (c == "fail").any() else "undecided" if (c == "possible").any() else "pass"
             )
-        v = speeds.loc[paths.name(tic, x.P)]
+        v = speeds.loc[name]
         r.update(
             dr4_ruwe=v.ruwe,
             speeds=v.speeds,
@@ -120,7 +121,7 @@ def table(kind=paths.NEW):
 
 
 if __name__ == "__main__":
-    t = table()
+    t = pd.concat([table(k) for k in paths.CHECKED])
     t.to_csv(paths.RESULTS + "verdicts.csv", index=False, float_format="%.5g")
     print(t.set_index("tic").T.to_string())
     c = pd.concat([table(k).assign(kind=k) for k in ("planet", "impostor")])

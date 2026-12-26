@@ -156,7 +156,7 @@ def neighbour(r, f):
         z = (d.y[k] - 1) / d.e[k]
         d.loc[k, "e"] *= max(1, 1.4826 * np.median(np.abs(z)))  # real scatter
     core = d[(d.h.abs() < f.duration_h / 4) & d.clean]
-    o = dict(tic=r.tic, neighbour=r.source_id, sep_arcsec=r.sep, eclipse_needed=r.need, measurements=len(d))
+    o = dict(tic=r.tic, P=r.P, neighbour=r.source_id, sep_arcsec=r.sep, eclipse_needed=r.need, measurements=len(d))
     o.update(during_transit=len(core), faintest=d.y[d.clean].min())
     if len(core):
         w = core.e**-2.0
@@ -238,8 +238,9 @@ def target(r, s, found):
 if __name__ == "__main__":
     pd.set_option("display.width", 250, "display.max_columns", 60)
     d = sources()
-    f = pd.read_csv(paths.RESULTS + "parameters.csv").set_index("tic")
-    q = [neighbour(r, f.loc[r.tic])[0] for r in d[d.role == "neighbour"].itertuples()]
+    f = pd.read_csv(paths.RESULTS + "parameters.csv")
+    own = lambda r: f.loc[(f.period_d - r.P).abs().where(f.tic == r.tic).idxmin()]
+    q = [neighbour(r, own(r))[0] for r in d[d.role == "neighbour"].itertuples()]
     q = pd.DataFrame(q)
     q.to_csv(paths.RESULTS + "neighbours.csv", index=False, float_format="%.5g")
     print(q.round(4).T.to_string())

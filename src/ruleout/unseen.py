@@ -14,7 +14,7 @@ def load(x, un):
         for r in [pickle.load(open(f, "rb"))]
         if "bad" not in r and (r["sector"] not in timing.K.get(x.tic, set())) == un
     ]
-    for r in R:
+    for r in R if x.tic in crowded.STARS else []:
         k = crowded.busy(x.tic, x.P, r["T"])
         r["A"], r["B"] = np.where(k, 0, r["A"]), np.where(k, 0, r["B"])
         k = crowded.busy(x.tic, x.P, r["time"])
