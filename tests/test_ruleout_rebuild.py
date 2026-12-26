@@ -63,3 +63,38 @@ with patch("requests.get") as fetch:
         assert z["X"].shape == (2, 5, 4200)
         np.testing.assert_allclose(z["clock"][:, 0], z["t0"])
         np.testing.assert_allclose(z["t0"][1] - z["t0"][0], 4200 / 144, atol=1e-6)
+
+    # Feed the exact same public data format to the survey's own single-star CLI.
+    # The follow-up must recover the evidence used to rank the peaks, including
+    # the rounding applied when the survey writes its intermediate files.
+    (data / "todo.parquet").rename(data / "light_curves.parquet")
+    (tmp_path / "signals.csv").write_text("tic\n42\n")
+    survey = """
+import runpy, sys
+from pathlib import Path
+from unittest.mock import patch
+sys.path.insert(0, str(Path(sys.argv[1]).parent))
+sys.argv = [sys.argv[1], "signals.csv", "survey"]
+with patch("http.client.HTTPSConnection") as client:
+    raw = Path("example.fits").read_bytes()
+    response = client.return_value.getresponse.return_value
+    response.status = 200
+    response.headers = {"Content-Length": str(len(raw))}
+    response.read.return_value = raw
+    runpy.run_path(sys.argv[0], run_name="__main__")
+"""
+    comparison = subprocess.run(
+        [sys.executable, "-c", survey, str(ROOT / "src" / "large" / "star_data.py")],
+        env={**os.environ, "OMP_NUM_THREADS": "1", "CUDA_VISIBLE_DEVICES": ""},
+        cwd=tmp_path,
+        text=True,
+        capture_output=True,
+        timeout=120,
+    )
+    assert comparison.returncode == 0, comparison.stderr
+    with (
+        np.load(tmp_path / "survey" / "star" / "42.npz") as reference,
+        np.load(data / "ruleout" / "out" / "ab_42.npz") as actual,
+    ):
+        for key in ("sec", "t0", "A", "B"):
+            np.testing.assert_array_equal(actual[key], reference[key.lower()], err_msg=key)

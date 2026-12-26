@@ -6,7 +6,7 @@ removed here too. Two versions: "kept" leaves the signal's own transits in the s
 
 usage: shuffle.py [number of shuffles] [processes]  -> data/large/shuffles/, results/large/shuffles.csv"""
 
-import os, sys, time
+import hashlib, os, sys, time
 
 os.environ["NUMBA_NUM_THREADS"] = "1"
 import paths
@@ -30,6 +30,33 @@ def evidence(x, table):
     return A, B, t0
 
 
+def input_id(x, R, M, A, B, t0):
+    """Identify the actual stellar parameters and evidence used to shuffle this signal."""
+    h = hashlib.sha256()
+    h.update(str((int(x.tic), x.period_d, x.date_btjd, x.duration_index, R, M, BLOCK)).encode())
+    for values in (A, B, t0):
+        h.update(str((values.shape, values.dtype)).encode())
+        h.update(np.ascontiguousarray(values))
+    return h.hexdigest()
+
+
+def cached_draws(filename, key, k, version, n):
+    if not os.path.exists(filename):
+        return None
+    q = pd.read_parquet(filename)
+    if q.attrs.get("input_id") != key or len(q) < n:
+        return None
+    q = q.sort_values("shuffle")
+    if not (
+        np.array_equal(q.shuffle, np.arange(len(q)))
+        and (q.signal == k).all()
+        and (q.version == version).all()
+        and np.isfinite(q.S).all()
+    ):
+        return None
+    return q.head(n)
+
+
 def run(job):
     k, version, i0, n = job
     table = pd.read_csv(paths.SIGNALS)
@@ -39,9 +66,12 @@ def run(job):
     R, M = float(s.RADIUS), grid.mass(s.RADIUS, s.TEFF, s.LOGG)
     A, B, t0 = evidence(x, table)
     if version == "real":
+        key = input_id(x, R, M, A, B, t0)
         p = fold2.find(A, B, t0, M, R)[0]
-        q = p[np.abs(p[:, 1] / x.period_d - 1) < 0.003]
-        return k, float(q[0, 0]) if len(q) else np.nan, float(p[0, 0]), float(p[0, 1])
+        q = p[np.abs(p[:, 1] / x.period_d - 1) < 0.003] if len(p) else []
+        if not len(q) or not np.isfinite(q[0, 0]):
+            raise SystemExit(f"TIC {x.tic}: no measured peak at period {x.period_d} d.")
+        return k, float(q[0, 0]), float(p[0, 0]), float(p[0, 1]), key
     if version == "removed":
         grid.blank(A, B, t0, x.period_d, x.date_btjd, x.duration_index)
     N, o = A.shape[2], []
@@ -68,20 +98,26 @@ if __name__ == "__main__":
         real = {r[0]: r[1:] for r in ex.map(run, [(k, "real", 0, 0) for k in seven])}
         rows = []
         for k in seven:
-            S, first, first_period = real[k]
-            print(t.tic[k], t.period_d[k], "S %.2f, strongest peak %.2f at %.4f d" % real[k], flush=True)
+            S, first, first_period, key = real[k]
+            print(
+                t.tic[k],
+                t.period_d[k],
+                "S %.2f, strongest peak %.2f at %.4f d" % (S, first, first_period),
+                flush=True,
+            )
             for version in ("kept", "removed"):
                 f = f"{OUT}{t.tic[k]}_{t.period_d[k]:.3f}_{version}.parquet"
                 a = time.time()
-                if not os.path.exists(f) or len(pd.read_parquet(f)) < n:
-                    q = [
+                q = cached_draws(f, key, k, version, n)
+                if q is None:
+                    draws = [
                         y
                         for z in ex.map(run, [(k, version, i, min(5, n - i)) for i in range(0, n, 5)])
                         for y in z
                     ]
-                    pd.DataFrame(q, columns="signal version shuffle S period_d".split()).to_parquet(f)
-                # A longer run can be reused without reporting more draws than requested.
-                q = pd.read_parquet(f).sort_values("shuffle").head(n)
+                    q = pd.DataFrame(draws, columns="signal version shuffle S period_d".split())
+                    q.attrs["input_id"] = key
+                    q.to_parquet(f)
                 r = dict(tic=t.tic[k], period_d=t.period_d[k], S=S, own_transits=version, shuffles=len(q))
                 r.update(
                     as_strong=int((q.S >= S).sum()),
@@ -100,4 +136,4 @@ if __name__ == "__main__":
                     "%.0f s" % (time.time() - a),
                     flush=True,
                 )
-                pd.DataFrame(rows).to_csv(paths.RESULTS + "shuffles.csv", index=False, float_format="%.6g")
+        pd.DataFrame(rows).to_csv(paths.RESULTS + "shuffles.csv", index=False, float_format="%.6g")

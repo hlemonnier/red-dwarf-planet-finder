@@ -32,13 +32,15 @@ def large_evidence(tic, rows):
     X = torch.tensor(np.stack(aux)).half()
     model = stages.network(f"data/models/large_{1 - tic % 2}.pt")
     a, b, scale = stages.ab(model, F, X, False)
-    scale = scale[:, None, None]
+    # stages.infer stores the network outputs as float16. star_data then
+    # restores physical units in float64 before exporting float32 evidence.
+    scale = scale.numpy().astype(float)[:, None, None]
     clock = np.array(
         [np.polyval([m["c3"], m["c2"], m["c1"], m["t0"]], np.arange(lcfast.NB)) for m in metadata]
     )
     return dict(
-        A=(a / scale).numpy(),
-        B=(b / scale**2).numpy(),
+        A=(a.half().numpy() / scale).astype(np.float32),
+        B=(b.half().numpy() / scale**2).astype(np.float32),
         F=F.numpy(),
         X=X.float().numpy(),
         t0=clock[:, 0],
