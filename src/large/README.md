@@ -2,7 +2,7 @@
 
 Same idea as for the red dwarfs, on 278,071 stars from 3,950 to 7,500 K: the network reads the raw light curve, a classical period search adds up its answers. The plan and its nine amendments, each with its date, are in [`docs/plan_large.md`](../../docs/plan_large.md). Every number of the text is in [`results/large/`](../../results/large).
 
-Run everything from the root of the repository. `data/large/` holds the downloads and is not in git.
+Run everything from the root of the repository. `data/large/` holds the downloads and is not in git, apart from the six small tables that the checks of `src/ruleout/` read.
 
 ## What you need first
 

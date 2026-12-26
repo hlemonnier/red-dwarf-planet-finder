@@ -8,7 +8,7 @@ data/cat/
 *.log
 !docs/*.log
 data/ruleout/
-data/large/ruleout/
+data/large/*
 paper/*.aux
 paper/*.bbl
 paper/*.blg
