@@ -225,6 +225,9 @@ def run(s, draws, repeats, mode="run"):
     tic, name = int(s.tic), paths.name(s.tic, s.P)
 
     parallax = float(starpix.gaia(tic, 2016.0).parallax[0])
+    # the TESS catalogue gives the places of the year 2000, and a near red dwarf has moved by several arcseconds since
+    then = starpix.gaia(tic, 2000.0)
+    then = pd.Series(then.sep.to_numpy(), then.source_id.astype(str))
     os.chdir(WORK + "odds")  # the package writes files where it runs
     quiet = lambda: contextlib.redirect_stdout(io.StringIO())
     tr = package(tic, float(s.RA_OBJ), float(s.DEC_OBJ))
@@ -247,6 +250,7 @@ def run(s, draws, repeats, mode="run"):
     np.savetxt("gaia_sees.csv", np.array(GAIA_SEES), delimiter=",")
     test = pickle.load(open(f"{WORK}out/star_{s.kind}.pkl", "rb"))[name]
     left = test[test.z_star < 3]  # Gaia neighbours that the pixels do not exclude
+    left = left.assign(sep=then.loc[left.gaia.astype(str)].to_numpy())
     out, full_table = {}, {}
     tags = ("all neighbours", "after the pixel test and Gaia")
     gaia, alone, single = mode == "gaia", False, []

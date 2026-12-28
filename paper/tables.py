@@ -92,7 +92,7 @@ for V, _, _ in DATA.values():
                     "--" if np.isnan(m) else f"{m:.{int(m < 10)}f}",
                     f"{v.shuffles_as_strong:.0f}" if done else "--",
                 ]
-                + [f"{v.fpp:.2f}", f"{v.nfpp:.3f}"]
+                + [f"{v.fpp:.2f}", f"{v.nfpp:.2f}", f"{v.fpp_after:.2f}", f"{v.nfpp_after:.2f}"]
                 + [mark[v[c]] for c in checks]
                 + [v.verdict]
             )
@@ -117,7 +117,7 @@ for V, _, H in DATA.values():
                     f"${size:.3f}\\pm{size_err:.3f}$",
                     f"{h.accel_sigma:.1f}",
                     f"{100 * h.star_companions_left:.0f}\\%",
-                    f"{v.fpp:.2f}",
+                    f"{v.fpp_after:.2f}",
                     f"{v.fpp_dr4:.3f}",
                 ]
             )

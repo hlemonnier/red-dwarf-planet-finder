@@ -87,7 +87,7 @@ tic,period_d,S,nt,unread_S,unread_gain,passes,on_a_list,stopped_by
 329688552,1.09619,6.67568,43,4.57087,1.02147,False,True,on a list
 270111224,8.1223,6.12857,4,16.1555,1.43954,False,False,pixels: another star
 146611410,1.24481,6.2464,17,10.6504,2.18301,True,False,too long for this orbit
-233711812,2.92831,6.07476,199,6.17258,3.76998,True,False,"check 10: 15 of 1,000 shuffles do as well. The quick pixel test puts the dip off the star, but the test that corrects the pointing puts it on the star"
+233711812,2.92831,6.07476,199,6.17258,3.76998,True,False,"check 10: 15 of 1,000 shuffles do as well; check 11: neighbours make the dip with a probability of 0.16. The quick pixel test puts the dip off the star, but the test that corrects the pointing puts it on the star"
 20499901,4.31507,6.86346,6,6.85667,1.04942,False,False,pixels: not seen
 48369706,6.19154,6.16154,3,42.4816,1.82837,False,True,on a list
 143601280,2.88103,6.97182,15,30.9694,1.71868,False,True,on a list

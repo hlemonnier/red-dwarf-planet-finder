@@ -57,3 +57,16 @@ Everything above is as it was written before the results. This part was not.
 **The rule from now on.** Same limits, 0.5 and 0.1, for the value without the neighbours that check 5 excludes by 3σ and without the companions that Gaia would have seen. This second value was computed from the start, for every signal and every control, and it is in `verdicts.csv` as `fpp_after` and `nfpp_after`. The outcome of the rule as first written is kept next to it, in the column `odds as first written`.
 
 **What was known when the rule changed.** The corrected odds of 14 of the 18 signals (for TIC 155565608, only the value with every neighbour), and of six false positives among the FGK controls (issue 51 alone). For the signals, the new rule rejects TIC 220473814, which had survived, and TIC 233711812, which check 10 had already rejected. It passes TIC 610481 and TIC 239585318, which check 11 alone had rejected. The other 66 controls were not computed yet. The rule will not change again with their results.
+
+**An error of ours, found while the controls ran.** The second value matched Gaia's stars with the TESS catalogue by their distance to the target. That catalogue gives the places of the year 2000, so a neighbour was missed when the target had moved by more than 2.5 arcseconds since. The places of 2000 are now used for both. Among the signals it adds one neighbour, 14 arcseconds from TIC 96202086, that check 5 excludes by 2.98σ, just under the limit of 3. In crowded fields the same error also paired some neighbours with the wrong star of the catalogue; no verdict changed in the seven FGK controls concerned.
+
+**What the controls say.** All 72 were computed after the rule was written, six of them for the second time, and the rule was not touched again.
+
+| | red dwarfs, 24 planets | 12 false positives | FGK stars, 24 planets | 12 false positives |
+| --- | --- | --- | --- | --- |
+| fail check 11, new rule | 1 | 10 | 1 | 12 |
+| fail check 11 as first written, corrected odds | 11 | 11 | 10 | 12 |
+| rejected by any check, new rule | 2 | 11 | 8 | 12 |
+| rejected by any check, check 11 as first written | 12 | 12 | 14 | 12 |
+
+The false positive that now passes is TIC 176772671 (NGTS J0930-18), a star of 85 Jupiter masses with the size of a giant planet. Its first rejection blamed a neighbour, which was the wrong reason.

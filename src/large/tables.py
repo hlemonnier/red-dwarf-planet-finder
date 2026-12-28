@@ -20,9 +20,8 @@ DATE = 0.004  # largest relative difference between two values of the same perio
 EXAMINED = {
     (263971927, 4.340): ("candidate", ""),
     (610481, 7.767): (
-        "rejected",
-        "check 11: its companion 22.5 arcsec away makes the dip with a probability of 0.18 (limit 0.1), "
-        "though the pixels exclude that star by 14 sigma",
+        "candidate",
+        "pixels exclude the star 22.5 arcsec away by 14 sigma; rejected before the odds of check 11 were corrected",
     ),
     (408248459, 9.539): ("candidate", "raw peak in jyoush/TESS_Transit_Search"),
     (806647328, 5.891): ("candidate", "raw peak in desenyon/PlanetFinder; two stars 1.8 arcsec apart"),
@@ -43,8 +42,8 @@ EXAMINED = {
 }
 
 EXAMINED_WEAK = {
-    233711812: "check 10: 15 of 1,000 shuffles do as well. The quick pixel test puts the dip off the star, "
-    "but the test that corrects the pointing puts it on the star",
+    233711812: "check 10: 15 of 1,000 shuffles do as well; check 11: neighbours make the dip with a probability of 0.16. "
+    "The quick pixel test puts the dip off the star, but the test that corrects the pointing puts it on the star",
     206487978: "undecided: misses the limit on the gain",
 }
 

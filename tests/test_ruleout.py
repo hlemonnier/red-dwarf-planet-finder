@@ -1,6 +1,8 @@
 """The verdicts follow from the checks by the rules of docs/vetting_plan.md, and only our own survivors go in the ExoFOP file."""
 
 import pathlib
+import sys
+import types
 
 import numpy as np
 import pandas as pd
@@ -40,7 +42,8 @@ def test_verdicts_follow_from_the_checks(name, folder):
 def test_limits_are_those_of_the_plan(folder):
     t = table("verdicts", folder)
     assert ((t.shuffle_p > 0.01) == (t["10 chance"] == "fail")).all()
-    assert (((t.fpp > 0.5) | (t.nfpp > 0.1)) == (t["11 odds"] == "fail")).all()
+    assert (((t.fpp_after > 0.5) | (t.nfpp_after > 0.1)) == (t["11 odds"] == "fail")).all()
+    assert (((t.fpp > 0.5) | (t.nfpp > 0.1)) == (t["odds as first written"] == "fail")).all()
     assert (((t.odd_even_sigma > 3) | (t.second_dip_sigma > 4)) == (t["8 two stars"] == "fail")).all()
     tested = t.unseen_p.notna()
     passed = (t.unseen_p <= 0.01) & (t.unseen_depth_diff_sigma.abs() <= 3)
@@ -79,6 +82,27 @@ def test_gaia_checks_follow_the_plan(folder):
     heavy = (s.K_sigma > 4) & (s.companion_jupiters > 13)
     assert (heavy == (s["13 companion"] == "fail")).all()
     assert (s.speeds.lt(8) == (s["13 companion"] == "not tested")).all()
+
+
+def test_neighbours_count_in_full(monkeypatch):
+    """TRICERATOPS 1.1.0 rates a neighbour too low by its share of the light. A star that explains the dip as well as the target,
+    with the same odds beforehand, must come out as likely as the target, however faint it is."""
+    monkeypatch.syspath_prepend(str(ROOT / "src/ruleout"))
+    priors = types.ModuleType("triceratops.priors")
+    priors.lnprior_Porb_planet = lambda P, flat: np.log(0.2)
+    priors.lnprior_Porb_binary = lambda P: np.log(0.1)
+    monkeypatch.setitem(sys.modules, "triceratops", types.ModuleType("triceratops"))
+    monkeypatch.setitem(sys.modules, "triceratops.priors", priors)
+    import odds
+
+    share = np.array([0.98, 0.02])
+    t = types.SimpleNamespace(
+        stars=pd.DataFrame(dict(ID=[1, 2], fluxratio=share)),
+        probs=pd.DataFrame(dict(ID=[1, 1, 2], scenario=["TP", "EB", "NTP"])),
+        lnZ=np.log(share[[0, 0, 1]]) - 500,  # equal chi-square: only the share of light tells them apart
+    )
+    assert odds.probabilities(t, 3.0, right=False) == pytest.approx(share[[0, 0, 1]] / share[[0, 0, 1]].sum())
+    assert odds.probabilities(t, 3.0) == pytest.approx([0.4, 0.2, 0.4])
 
 
 @pytest.fixture

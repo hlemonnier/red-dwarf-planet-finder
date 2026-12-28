@@ -1341,7 +1341,7 @@ tic,period_d,date_btjd,transits,sectors,depth_by_sector,radius_earth,in_nasa_sea
 114675836,10.41024,1667.042,4,2,"13:459+-90,67:703+-116",2.943044,False,7.741456,550.3035,False,,,,,,,the dip is not on the star,
 8189459,4.260511,1873.536,10,2,"21:683+-136,48:869+-146",2.064115,False,7.739146,770.1446,False,,,,,,,unproven,no unread sector
 470197662,0.6633787,2718.791,72,2,"52:129+-24,53:142+-26",2.684032,False,7.738816,135.1237,False,,,,,,,not the shape of a transit,waves
-610481,7.767164,2181.482,10,4,"32:1389+-306,98:1010+-376,98:1533+-364,106:1442+-367",2.513313,False,7.737086,1352.529,False,5.337069,810.8168,163.5571,0,3.427679,-1.177831,rejected,"check 11: its companion 22.5 arcsec away makes the dip with a probability of 0.18 (limit 0.1), though the pixels exclude that star by 14 sigma"
+610481,7.767164,2181.482,10,4,"32:1389+-306,98:1010+-376,98:1533+-364,106:1442+-367",2.513313,False,7.737086,1352.529,False,5.337069,810.8168,163.5571,0,3.427679,-1.177831,candidate,pixels exclude the star 22.5 arcsec away by 14 sigma; rejected before the odds of check 11 were corrected
 243012357,0.7593564,3236.002,26,1,71:423+-55,4.048407,True,7.733521,423.2118,True,,,,,,,reported by others,tables
 454242222,0.636431,1599.648,126,5,"11:160+-48,12:198+-73,37:215+-45,38:168+-181,65:182+-42",2.730208,False,7.733271,187.2704,False,,,,,,,not the shape of a transit,too long
 341230464,0.7476462,1654.143,63,2,"13:385+-67,104:290+-55",1.890649,False,7.731224,327.9185,False,,,,,,,another star makes the dip,
