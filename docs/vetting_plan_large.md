@@ -36,3 +36,5 @@ The same as before: rejected if one check fails, survivor if check 3 passes and 
 ## Controls
 
 The first study tried its checks on 24 known planets and 12 false positives around red dwarfs. The same is done around Sun-like stars, drawn at random from what the large search found with a score between 7 and 13. They do not change the limits.
+
+**Added on 2026-12-28:** the rule of check 11 changed after the results, for both kinds of stars, because of an error in TRICERATOPS. The reason, the new rule and what was known by then are at the end of `vetting_plan.md`.

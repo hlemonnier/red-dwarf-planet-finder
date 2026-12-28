@@ -87,3 +87,5 @@ An audit of the code found places where it does not do what this plan says. The 
   2,016 stars, was not searched.
 - The Gaussian process stops one of its sums at the first zero crossing instead of the end of the tail, which adds a few hundredths
   of a sigma of noise to that method.
+- Added on 2026-12-28: the values and outcomes of check 11 given above come from TRICERATOPS 1.1.0 as released, which rates neighbours
+  too low. The corrected ones, and the rule that changed with them, are at the end of `vetting_plan.md`.

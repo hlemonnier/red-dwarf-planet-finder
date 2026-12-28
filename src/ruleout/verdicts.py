@@ -118,7 +118,10 @@ def table(kind=paths.NEW):
                 fpp_after=np.mean(b["FPP"]),
                 nfpp_after=np.mean(b["NFPP"]),
             )
-            r["11 odds"] = "fail" if r["fpp"] > 0.5 or r["nfpp"] > 0.1 else "pass"
+            # the rule of 2026-12-28 (end of docs/vetting_plan.md), and the first one, which counts every neighbour
+            too_high = lambda p, near: "fail" if p > 0.5 or near > 0.1 else "pass"
+            r["11 odds"] = too_high(r["fpp_after"], r["nfpp_after"])
+            r["odds as first written"] = too_high(r["fpp"], r["nfpp"])
         # with hidden.py, or with the companion that Gaia shows; written after the checks: no verdict depends on it
         pair, f = f"{OUT}odds_pair_{name}.json", f"{OUT}odds_gaia_{name}.json"
         if os.path.exists(f := pair if os.path.exists(pair) else f):

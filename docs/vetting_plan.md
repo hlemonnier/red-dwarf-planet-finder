@@ -45,3 +45,28 @@ Written on 25 December 2026 at 11:00 UTC, when the Gaia and ZTF archives became 
 13. **Companions of the target in Gaia DR4.** Fails if DR4 gives the target an orbit or an eclipse at the period of the signal or at twice this period, or if its epoch radial velocities follow that period with the speed of a companion above 13 Jupiter masses at more than 4 sigma. A RUWE above 1.4, an acceleration, a double-lined spectrum or a new source within 2 arcseconds is a warning. A steady speed gives the heaviest companion still allowed, at 3 sigma.
 
 Check 13 is also run on the controls. Both checks can only reject: passing them does not turn an unproven signal into a survivor.
+
+## Changed after the results (2026-12-28)
+
+Everything above is as it was written before the results. This part was not.
+
+**The error.** TRICERATOPS 1.1.0 rates each neighbour too low, by the ratio of its light to that of the target ([issue 51](https://github.com/stevengiacalone/triceratops/issues/51)). The likelihood of each star holds one factor 1/σ, and the package divides σ by the share of light of the star. Two smaller errors were put right with it: the prior of the period, which the package no longer applies since June 2022 (issue 53), and the second eclipse of a pair, computed too deep, which threw pairs out (issue 58). `src/ruleout/odds.py` holds the three corrections.
+
+**What it does to check 11.** The limits were set for the value with every neighbour. With the error, a neighbour hardly counted, and nearly every signal met them. With the correction, 13 of the 14 signals computed when this was written are above the limit of 0.1 for a neighbour, including ones whose neighbours the pixels exclude by more than 7σ. The value then says which stars are near, not which star makes the dip.
+
+**The rule from now on.** Same limits, 0.5 and 0.1, for the value without the neighbours that check 5 excludes by 3σ and without the companions that Gaia would have seen. This second value was computed from the start, for every signal and every control, and it is in `verdicts.csv` as `fpp_after` and `nfpp_after`. The outcome of the rule as first written is kept next to it, in the column `odds as first written`.
+
+**What was known when the rule changed.** The corrected odds of 14 of the 18 signals (for TIC 155565608, only the value with every neighbour), and of six false positives among the FGK controls (issue 51 alone). For the signals, the new rule rejects TIC 220473814, which had survived, and TIC 233711812, which check 10 had already rejected. It passes TIC 610481 and TIC 239585318, which check 11 alone had rejected. The other 66 controls were not computed yet. The rule will not change again with their results.
+
+**An error of ours, found while the controls ran.** The second value matched Gaia's stars with the TESS catalogue by their distance to the target. That catalogue gives the places of the year 2000, so a neighbour was missed when the target had moved by more than 2.5 arcseconds since. The places of 2000 are now used for both. Among the signals it adds one neighbour, 14 arcseconds from TIC 96202086, that check 5 excludes by 2.98σ, just under the limit of 3. In crowded fields the same error also paired some neighbours with the wrong star of the catalogue; no verdict changed in the seven FGK controls concerned.
+
+**What the controls say.** All 72 were computed after the rule was written, six of them for the second time, and the rule was not touched again.
+
+| | red dwarfs, 24 planets | 12 false positives | FGK stars, 24 planets | 12 false positives |
+| --- | --- | --- | --- | --- |
+| fail check 11, new rule | 1 | 10 | 1 | 12 |
+| fail check 11 as first written, corrected odds | 11 | 11 | 10 | 12 |
+| rejected by any check, new rule | 2 | 11 | 8 | 12 |
+| rejected by any check, check 11 as first written | 12 | 12 | 14 | 12 |
+
+The false positive that now passes is TIC 176772671 (NGTS J0930-18), a star of 85 Jupiter masses with the size of a giant planet. Its first rejection blamed a neighbour, which was the wrong reason.

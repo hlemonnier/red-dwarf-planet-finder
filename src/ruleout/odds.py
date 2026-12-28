@@ -173,15 +173,66 @@ def use_known(mass, primary):
     return dt
 
 
+PLANETS = ["TP", "PTP", "STP", "DTP", "BTP", "NTP"]
+
+
+def right_secondary():
+    """TRICERATOPS 1.1.0 computes the second eclipse of a pair with the orbit in radii of the brighter star, where that of the
+    star behind it is meant (its issue 58). The eclipse comes out too deep, and pairs that no second dip excludes are thrown out."""
+    import triceratops.likelihoods as li
+
+    as_released = li.simulate_EB_transit_p
+
+    def simulate(time, R_EB, EB_fluxratio, P_orb, inc, a, R_s, u1, u2, ecc, argp, *more, **kw):
+        flux, _ = as_released(
+            time, R_EB, EB_fluxratio, P_orb, inc.copy(), a, R_s, u1, u2, ecc, argp, *more, **kw
+        )
+        companion = more[0]
+        k = R_s / R_EB
+        k[(k - 1.0) < 1e-6] *= 0.999
+        behind = a / (R_EB * li.Rsun)
+        w = (90 - argp + 180) * np.pi / 180
+        pv = np.array([k, 0 * k, 0 * k + P_orb, behind, inc * np.pi / 180, ecc, w]).T
+        li.tm_sec.set_data(np.linspace(-0.05, 0.05, 25))
+        dark = 1 - np.min(li.tm_sec.evaluate_pv(pvp=pv, ldc=np.array([u1, u2]).T), axis=1)
+        pair, other = EB_fluxratio / (1 - EB_fluxratio), companion / (1 - companion)
+        return flux, (dark * pair / (1 + pair + other))[:, None]
+
+    li.simulate_EB_transit_p = simulate
+
+
+def probabilities(t, P, right=True):
+    """of each scenario, from the likelihoods of TRICERATOPS. With right=True two more errors of version 1.1.0 are put right.
+
+    Issue 51: each likelihood holds one 1 / sigma, and sigma is divided by the share of the light that the star gives. A neighbour
+    is therefore rated too low, by the ratio of its share to that of the target.
+    Issue 53: the prior of the period is not applied any more. It is put back as it was until 2022."""
+    from triceratops.priors import lnprior_Porb_binary, lnprior_Porb_planet
+
+    z = np.array(t.lnZ, float)
+    if right:
+        share = dict(zip(t.stars.ID.astype(int), t.stars.fluxratio))
+        z += np.log(float(t.stars.fluxratio.iloc[0]) / t.probs.ID.astype(int).map(share).to_numpy(float))
+        planet = t.probs.scenario.isin(PLANETS).to_numpy()
+        z += np.where(planet, lnprior_Porb_planet(P, False), lnprior_Porb_binary(P))
+    q = np.exp(z - z[np.isfinite(z)].max())
+    return q / q.sum()
+
+
 def run(s, draws, repeats, mode="run"):
     import starpix
 
     tic, name = int(s.tic), paths.name(s.tic, s.P)
 
     parallax = float(starpix.gaia(tic, 2016.0).parallax[0])
+    # the TESS catalogue gives the places of the year 2000, and a near red dwarf has moved by several arcseconds since
+    then = starpix.gaia(tic, 2000.0)
+    then = pd.Series(then.sep.to_numpy(), then.source_id.astype(str))
     os.chdir(WORK + "odds")  # the package writes files where it runs
     quiet = lambda: contextlib.redirect_stdout(io.StringIO())
     tr = package(tic, float(s.RA_OBJ), float(s.DEC_OBJ))
+    if not os.environ.get("SECONDARY_AS_RELEASED"):
+        right_secondary()
     z = np.load(f"{name}.npz")
     sectors = [int(f.split("_")[-1][:-5]) for f in sorted(glob.glob(f"{tic}_*.fits"))]
     depth = float(-np.average(z["f"][np.abs(z["t"]) < 0.35 * z["D"]] - 1))
@@ -199,7 +250,8 @@ def run(s, draws, repeats, mode="run"):
     np.savetxt("gaia_sees.csv", np.array(GAIA_SEES), delimiter=",")
     test = pickle.load(open(f"{WORK}out/star_{s.kind}.pkl", "rb"))[name]
     left = test[test.z_star < 3]  # Gaia neighbours that the pixels do not exclude
-    out = {}
+    left = left.assign(sep=then.loc[left.gaia.astype(str)].to_numpy())
+    out, full_table = {}, {}
     tags = ("all neighbours", "after the pixel test and Gaia")
     gaia, alone, single = mode == "gaia", False, []
     if mode == "pair":
@@ -221,7 +273,7 @@ def run(s, draws, repeats, mode="run"):
                 ):
                     t.stars.loc[i, "tdepth"] = 0.0
             kw = dict(contrast_curve_file="gaia_sees.csv", filt="TESS")
-        fpp, nfpp, prob = [], [], 0
+        fpp, nfpp, prob, old, lnz = [], [], 0, [], []
         for r in range(repeats):
             np.random.seed(r)
             with quiet():
@@ -237,20 +289,28 @@ def run(s, draws, repeats, mode="run"):
                     parallel=True,
                     **kw,
                 )
-            q = t.probs.prob.to_numpy(float).copy()
-            if alone or single:
-                q[(t.probs.ID.astype(int) == tic) & t.probs.scenario.isin(single or ["EB", "EBx2P"])] = 0
-                q /= q.sum()
-            mine = t.probs.ID.astype(int) == tic
-            fpp.append(1 - float(q[mine & t.probs.scenario.isin(["TP", "PTP", "DTP"])].sum()))
-            nfpp.append(float(q[~mine].sum()))
+            mine = (t.probs.ID.astype(int) == tic).to_numpy()
+            planet = mine & t.probs.scenario.isin(["TP", "PTP", "DTP"]).to_numpy()
+            never = mine & t.probs.scenario.isin(single or ["EB", "EBx2P"]).to_numpy()
+            for right in (False, True):
+                q = probabilities(t, float(z["P"]), right)
+                if alone or single:
+                    q[never] = 0
+                    q /= q.sum()
+                (fpp if right else old).append(1 - float(q[planet].sum()))
+                if right:
+                    nfpp.append(float(q[~mine].sum()))
+                else:
+                    old[-1] = (old[-1], float(q[~mine].sum()))
             if not (alone or single):
-                assert abs(fpp[-1] - float(t.FPP)) < 1e-3, (fpp[-1], float(t.FPP))
+                assert abs(old[-1][0] - float(t.FPP)) < 1e-3, (old[-1], float(t.FPP))
             prob = prob + q / repeats
+            lnz.append(t.lnZ)
         top = t.probs[["ID", "scenario"]].assign(prob=prob).sort_values("prob", ascending=False).head(5)
         out[tag] = dict(
             FPP=fpp,
             NFPP=nfpp,
+            released=old,
             neighbours=int((t.stars.tdepth > 0).sum() - 1),
             top=[(int(a), b, round(float(c), 4)) for a, b, c in top.values],
         )
@@ -258,10 +318,20 @@ def run(s, draws, repeats, mode="run"):
             name,
             tag,
             f"FPP {np.mean(fpp):.4f} +- {np.std(fpp):.4f}, NFPP {np.mean(nfpp):.4f}",
+            "as released:",
+            np.round(np.mean(old, 0), 4),
             out[tag]["top"],
+        )
+        full_table[tag] = dict(
+            ID=t.probs.ID.astype(int).tolist(),
+            scenario=t.probs.scenario.tolist(),
+            lnz=np.array(lnz).tolist(),
+            share={int(i): float(v) for i, v in zip(t.stars.ID, t.stars.fluxratio)},
+            sep={int(i): float(v) for i, v in zip(t.stars.ID, t.stars["sep (arcsec)"])},
         )
     f = f"{WORK}out/odds{'' if mode == 'run' else '_' + mode}_{name}.json"
     json.dump(dict(depth=depth, odds=out), open(f, "w"))
+    json.dump(dict(P=float(z["P"]), tables=full_table), open(f.replace("out/odds", "out/table"), "w"))
 
 
 if __name__ == "__main__":

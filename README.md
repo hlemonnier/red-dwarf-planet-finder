@@ -37,7 +37,9 @@ In the scoring command’s output, compare the `control cleaned FAR 5%` row with
 
 ## From sixteen signals to seven candidates
 
-The follow-up examined sixteen signals absent from the official lists used in the study. Thirteen checks with written limits left three candidates around red dwarfs and four around hotter stars with no earlier report found by the authors. Two other signals passed but need more observations. Four failed. The remaining three had prior reports, of which two passed and one failed.
+The follow-up examined sixteen signals absent from the official lists used in the study. Thirteen checks with written limits left two candidates around red dwarfs and five around hotter stars with no earlier report found by the author. Two other signals passed but need more observations. Four failed. The remaining three had prior reports, and all three passed.
+
+**The odds were corrected on 28 December 2026.** Version 1.1.0 of TRICERATOPS, the package behind check 11, rates neighbour stars too low, so the odds published here before were too optimistic. With the error corrected, none of the seven candidates would pass the limit of check 11 as it was first written, which counts every neighbour. The check now leaves out the neighbours that the images exclude. This rule was changed after the results of most signals were known. It removes TIC 220473814 from the candidates and adds TIC 610481. The end of [`docs/vetting_plan.md`](docs/vetting_plan.md) has the details.
 
 ![The nine signals of the red dwarfs, folded at their period](results/ruleout/transits.png)
 
@@ -51,35 +53,35 @@ The checks and their limits are in [`docs/vetting_plan.md`](docs/vetting_plan.md
 
 **Red dwarfs**
 
-| Star | Period (days) | Earth radii | Shuffles that do as well, of 1,000 | Chance of a false positive | With Gaia DR4 | Verdict | Note |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| TIC 155565608 | 3.904 | 1.5 | 0 | 34% | 4.1% | survivor | Something pulls on the star, see below |
-| TIC 34518642 | 1.168 | 1.3 | 0 | 11% | 2.0% | survivor | Faint star, no speed measurement possible |
-| TIC 220473814 | 4.879 | 1.1 | 0 | 18% | 2.0% | survivor | A faint star 9 arcseconds away is not excluded. Two other searches had met the signal without keeping it |
-| TIC 27305542 | 2.142 | 1.2 | 0 | 10% | 1.9% | unproven | No unseen data yet |
-| TIC 96202086 | 15.795 | 1.1 | 1 | 6% | 6.0% | unproven | One unseen transit, too few to tell |
-| TIC 92350382 | 12.881 | 1.7 | 208 | 4% | 0.4% | rejected | A second dip, and 208 of 1,000 shuffles do as well |
-| TIC 257433294 | 5.345 | 1.7 | 0 | 7% | 1.3% | survivor | Posted in October 2026 by [eumemic](https://github.com/eumemic/exoplanets) and [ahrazzle](https://github.com/ahrazzle/exoplanets) |
-| TIC 239585318 | 1.984 | 1.5 | 0 | 24% | 2.1% | rejected | The chance that a neighbour makes the dip is 16%, above the limit of 10%. Posted by eumemic and ahrazzle, and by [AClaybrook](https://github.com/AClaybrook) |
-| TIC 257484286 | 6.196 | 2.2 | 10 | 4% | 0.5% | survivor | Posted by eumemic and ahrazzle; 10 of 1,000 shuffles do as well, exactly at the limit |
+| Star | Period (days) | Earth radii | Shuffles that do as well, of 1,000 | Chance of a false positive | With Gaia DR4 | With every neighbour | Verdict | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| TIC 155565608 | 3.904 | 1.5 | 0 | 34% | 6.7% | 61% | survivor | Something pulls on the star, see below |
+| TIC 34518642 | 1.168 | 1.3 | 0 | 3.9% | 2.2% | 95% | survivor | Faint star, no speed measurement possible |
+| TIC 27305542 | 2.142 | 1.2 | 0 | 5.6% | 2.3% | 31% | unproven | No unseen data yet |
+| TIC 96202086 | 15.795 | 1.1 | 1 | 6.4% | 8.7% | 24% | unproven | One unseen transit, too few to tell |
+| TIC 220473814 | 4.879 | 1.1 | 0 | 38% | 35% | 71% | rejected | A star 9 arcseconds away is not excluded and makes the dip with a chance of 29%, above the limit of 10%. A survivor before the correction. Two other searches had met the signal without keeping it |
+| TIC 92350382 | 12.881 | 1.7 | 208 | 2.6% | 0.4% | 18% | rejected | A second dip, and 208 of 1,000 shuffles do as well |
+| TIC 257433294 | 5.345 | 1.7 | 0 | 3.9% | 1.3% | 35% | survivor | Posted in October 2026 by [eumemic](https://github.com/eumemic/exoplanets) and [ahrazzle](https://github.com/ahrazzle/exoplanets) |
+| TIC 239585318 | 1.984 | 1.5 | 0 | 7.5% | 3.7% | 97% | survivor | Posted by eumemic and ahrazzle, and by [AClaybrook](https://github.com/AClaybrook). Rejected before the rule of check 11 changed |
+| TIC 257484286 | 6.196 | 2.2 | 10 | 2.6% | 0.5% | 3.5% | survivor | Posted by eumemic and ahrazzle; 10 of 1,000 shuffles do as well, exactly at the limit |
 
 **FGK stars** (the last two were posted by others and are here for comparison)
 
-| Star | Period (days) | Earth radii | Shuffles that do as well, of 1,000 | Chance of a false positive | With Gaia DR4 | Verdict | Note |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| TIC 408248459 | 9.539 | 2.3 | 0 | 4% | 0.3% | survivor | A raw peak in the output of [jyoush](https://github.com/jyoush/TESS_Transit_Search). Another candidate of this star is known at 3.29 days |
-| TIC 806647328 | 5.891 | 2.2 | 0 | 19% | 1.5% | survivor | Twin stars; which one is unknown. A raw peak in the output of [desenyon](https://github.com/desenyon/PlanetFinder) |
-| TIC 263971927 | 4.340 | 1.5 | 0 | 10% | 0.8% | survivor | Found on no list |
-| TIC 178807399 | 5.985 | 1.7 | 0 | 7% | 34.3% | survivor | Found on no list. The star is double: the planet has 1.7 Earth radii around the brighter star (66%) or about 3 around the fainter one (34%) |
-| TIC 610481 | 7.767 | 2.5 | 0 | 22% | 0.4% | rejected | The chance that a neighbour makes the dip is 18%, above the limit of 10%, although the pixels exclude that star |
-| TIC 806647328 | 2.337 | 1.5 | 17 | 14% | 2.3% | rejected | Its transits differ in depth more than chance allows, and 17 of 1,000 shuffles do as well, above the limit of 10 |
-| TIC 233711812 | 2.928 | 0.8 | 15 | 6% | 0.9% | rejected | 15 of 1,000 shuffles do as well, above the limit of 10. Found on no list |
-| TIC 806647328 | 2.861 | 2.2 | not run | 7% | 0.4% | survivor | Posted before by NASA's search and [ExoMiner++](https://zenodo.org/records/17707413) |
-| TIC 806647328 | 6.827 | 2.5 | not run | 6% | 0.3% | survivor | Posted before by the same two |
+| Star | Period (days) | Earth radii | Shuffles that do as well, of 1,000 | Chance of a false positive | With Gaia DR4 | With every neighbour | Verdict | Note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| TIC 408248459 | 9.539 | 2.3 | 0 | 2.6% | 0.5% | 43% | survivor | A raw peak in the output of [jyoush](https://github.com/jyoush/TESS_Transit_Search). Another candidate of this star is known at 3.29 days |
+| TIC 806647328 | 5.891 | 2.2 | 0 | 9.7% | 1.6% | 95% | survivor | Twin stars; which one is unknown. A raw peak in the output of [desenyon](https://github.com/desenyon/PlanetFinder) |
+| TIC 263971927 | 4.340 | 1.5 | 0 | 7.8% | 0.9% | 85% | survivor | Found on no list |
+| TIC 178807399 | 5.985 | 1.7 | 0 | 5.0% | 34% | 80% | survivor | Found on no list. The star is double: the planet has 1.7 Earth radii around the brighter star (66%) or about 3 around the fainter one (34%) |
+| TIC 610481 | 7.767 | 2.5 | 0 | 3.7% | 0.4% | 62% | survivor | Found on no list. Rejected before the rule of check 11 changed: a star 22.5 arcseconds away could make the dip, but the pixels exclude it by 14 sigma |
+| TIC 806647328 | 2.337 | 1.5 | 17 | 80% | 82% | 96% | rejected | Its transits differ in depth more than chance allows, 17 of 1,000 shuffles do as well, above the limit of 10, and a neighbour may make the dip |
+| TIC 233711812 | 2.928 | 0.8 | 15 | 20% | 20% | 83% | rejected | 15 of 1,000 shuffles do as well, above the limit of 10, and the chance that a neighbour makes the dip is 16%. Found on no list |
+| TIC 806647328 | 2.861 | 2.2 | not run | 2.0% | 0.4% | 86% | survivor | Posted before by NASA's search and [ExoMiner++](https://zenodo.org/records/17707413) |
+| TIC 806647328 | 6.827 | 2.5 | not run | 1.5% | 0.3% | 72% | survivor | Posted before by the same two |
 
 - **Survivor:** passes the checks and is seen again in data that the search never read. **Unproven:** passes, but there is no such data, or too little. **Rejected:** fails a check.
-- **The same checks were run on controls.** They reject all 24 known false positives, 12 of each kind of star. They also reject real planets by mistake: 2 of 24 around red dwarfs, and 9 of 24 around FGK stars. So an FGK signal that is rejected is not proven, rather than proven false.
-- **The chance of a false positive** comes from [TRICERATOPS](https://github.com/stevengiacalone/triceratops), which assumes that the dip is real. That is why it is low even for TIC 92350382, which is rejected. "With Gaia DR4" uses what Gaia says about companion stars, and leaves out the neighbours that the pixels exclude.
+- **The same checks were run on controls.** They reject 23 of 24 known false positives; the one that passes is NGTS J0930-18, a star as small as a giant planet. They also reject real planets by mistake: 2 of 24 around red dwarfs, and 8 of 24 around FGK stars. With check 11 as first written and the corrected odds, it would be 12 and 14. So an FGK signal that is rejected is not proven, rather than proven false.
+- **The chance of a false positive** comes from [TRICERATOPS](https://github.com/stevengiacalone/triceratops), with three of its errors corrected. It assumes that the dip is real, which is why it is low even for TIC 92350382, which is rejected. The first value leaves out the neighbours that the pixels exclude, and check 11 uses it. "With Gaia DR4" adds what Gaia says about companion stars. "With every neighbour" is the value that the first rule of check 11 used, for the same limit of 50%, and of 10% for a neighbour.
 - **The checks of the FGK stars are not blind.** The limits are the same, word for word, but earlier results of these signals were known, and all of them had been kept because they come back in data that the search never read ([`docs/vetting_plan_large.md`](docs/vetting_plan_large.md)).
 - **What a survivor still needs:** a spectrum and a sharp image, from a telescope on the ground. No light curve can replace them.
 
@@ -92,7 +94,7 @@ The checks and their limits are in [`docs/vetting_plan.md`](docs/vetting_plan.md
 Gaia's data release of December 2026 lists TIC 155565608 among the stars whose path is curved, so something unseen pulls on it. If that is a small star, the planet could belong to it and be larger than it seems. `src/ruleout/hidden.py` compares every possible companion with Gaia's single positions, speeds and sharp image of the star.
 
 - **What pulls is most likely a second, giant planet** of 0.5 to 3.5 Jupiter masses. It is a candidate too: Gaia watched for 5 years, less than its likely orbit.
-- **Gaia excludes 93% of the companion stars that could have been there.** With that, the chance that the signal is not a planet of this star falls from 34% to 4%.
+- **Gaia excludes 93% of the companion stars that could have been there.** With that, the chance that the signal is not a planet of this star falls from 34% to 7%.
 - **The fit was tested on the controls.** Among 43 stars it finds a curved path for two, the same two as Gaia.
 - This part was written after the checks, so no verdict depends on it.
 
@@ -119,7 +121,7 @@ For Sun-like stars, use the [FGK guide](src/large/README.md). To inspect a dip f
 python src/simple_look.py 155565608 3.903728 3346.9483 look.png
 ```
 
-The dip shows for the seven survivors, some more clearly than others:
+The dip shows for the seven survivors and for TIC 220473814, some more clearly than others:
 
 | Star | Period and date to type | Dip (ppm) | Scatter (ppm) |
 | --- | --- | --- | --- |
@@ -130,6 +132,7 @@ The dip shows for the seven survivors, some more clearly than others:
 | TIC 178807399 | `5.985249 3307.219` | 485 | 140 |
 | TIC 263971927 | `4.340432 2708.991` | 370 | 124 |
 | TIC 408248459 | `9.539228 3321.728` | 506 | 257 |
+| TIC 610481 | `7.767152 3501.900` | 1,117 | 307 |
 
 ## What the numbers do not show
 

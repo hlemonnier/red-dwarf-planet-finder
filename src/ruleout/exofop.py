@@ -42,8 +42,8 @@ def rows(folder, group):
         )
         r |= dict(tag=f"YYYYMMDD_USERNAME_{group}_00001", paper="PAPER_URL")
         r["notes"] = (
-            f"Neural net search of 2-min data, S/N {x.combined_snr:.1f}. "
-            f"FPP {v.fpp[t]:.2f} ({v.fpp_dr4[t]:.2f} with Gaia DR4), NFPP {v.nfpp[t]:.3f}"
+            f"Neural net search of 2-min data, S/N {x.combined_snr:.1f}. FPP {v.fpp_after[t]:.2f} without neighbours "
+            f"excluded on the pixels, {v.fpp[t]:.2f} with all"
         )
         assert len(r["notes"]) <= 120
         yield r
