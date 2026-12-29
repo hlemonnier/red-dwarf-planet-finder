@@ -5,6 +5,7 @@ unlisted.csv          every signal that is on no official list, with the step th
 unread_listed.csv     the test on unread sectors for 80 signals of the official lists
 weak_reappear.csv     the weaker signals (S from 6 to 7) that reappear in unread sectors
 recovered_planets.csv the confirmed planets that the search found again
+`reported.py names` then adds to unlisted.csv who else reported each signal, and writes reported_by.csv.
 usage: tables.py"""
 
 import paths

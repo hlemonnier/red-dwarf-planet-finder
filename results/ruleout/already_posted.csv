@@ -3,3 +3,5 @@ tic,period_d,who,where,date,what
 239585318,1.984,eumemic and ahrazzle; AClaybrook,github.com/eumemic/exoplanets; github.com/AClaybrook,2026-10-10,candidate (tier B)
 257484286,6.195,eumemic and ahrazzle,github.com/eumemic/exoplanets,2026-10-10,candidate (tier C)
 220473814,4.879,eumemic; shikharsehgal1,github.com/eumemic/exoplanets (followup_faint_t1.csv); github.com/shikharsehgal1/tess-gaia-dr4-candidates (results.jsonl),2026-10-10,detected and set aside because of a close neighbour; raw peak of an automatic search
+155565608,3.904,eumemic,github.com/eumemic/exoplanets (validation/false_alarm_classifier_table.csv.gz),2026-10-10,detected and set aside because of a close neighbour
+34518642,1.168,eumemic,github.com/eumemic/exoplanets (results_public/vetted_signals_faint_t2.csv.gz),2026-10-08,detected and set aside: failed an automatic test

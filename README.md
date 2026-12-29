@@ -37,7 +37,7 @@ In the scoring command’s output, compare the `control cleaned FAR 5%` row with
 
 ## From sixteen signals to seven candidates
 
-The follow-up examined sixteen signals absent from the official lists used in the study. Thirteen checks with written limits left two candidates around red dwarfs and five around hotter stars with no earlier report found by the author. Two other signals passed but need more observations. Four failed. The remaining three had prior reports, and all three passed.
+The follow-up examined sixteen signals absent from the official lists used in the study. Thirteen checks with written limits left two candidates around red dwarfs and five around hotter stars that nobody else presents as candidates, as far as the sources read show. Four of the seven had been detected by other searches, which did not keep them. The notes below name them. Two other signals passed but need more observations. Four failed. The remaining three had prior reports, and all three passed.
 
 **The odds were corrected on 28 December 2026.** Version 1.1.0 of TRICERATOPS, the package behind check 11, rates neighbour stars too low, so the odds published here before were too optimistic. With the error corrected, none of the seven candidates would pass the limit of check 11 as it was first written, which counts every neighbour. The check now leaves out the neighbours that the images exclude. This rule was changed after the results of most signals were known. It removes TIC 220473814 from the candidates and adds TIC 610481. The end of [`docs/vetting_plan.md`](docs/vetting_plan.md) has the details.
 
@@ -55,8 +55,8 @@ The checks and their limits are in [`docs/vetting_plan.md`](docs/vetting_plan.md
 
 | Star | Period (days) | Earth radii | Shuffles that do as well, of 1,000 | Chance of a false positive | With Gaia DR4 | With every neighbour | Verdict | Note |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| TIC 155565608 | 3.904 | 1.5 | 0 | 34% | 6.7% | 61% | survivor | Something pulls on the star, see below |
-| TIC 34518642 | 1.168 | 1.3 | 0 | 3.9% | 2.2% | 95% | survivor | Faint star, no speed measurement possible |
+| TIC 155565608 | 3.904 | 1.5 | 0 | 34% | 6.7% | 61% | survivor | Something pulls on the star, see below. Detected in October 2026 by [eumemic](https://github.com/eumemic/exoplanets), who set it aside because of a neighbour. The pixels exclude the most likely one by 5σ |
+| TIC 34518642 | 1.168 | 1.3 | 0 | 3.9% | 2.2% | 95% | survivor | Faint star, no speed measurement possible. Detected in October 2026 by eumemic; it failed one of their automatic tests |
 | TIC 27305542 | 2.142 | 1.2 | 0 | 5.6% | 2.3% | 31% | unproven | No unseen data yet |
 | TIC 96202086 | 15.795 | 1.1 | 1 | 6.4% | 8.7% | 24% | unproven | One unseen transit, too few to tell |
 | TIC 220473814 | 4.879 | 1.1 | 0 | 38% | 35% | 71% | rejected | A star 9 arcseconds away is not excluded and makes the dip with a chance of 29%, above the limit of 10%. A survivor before the correction. Two other searches had met the signal without keeping it |
@@ -146,7 +146,7 @@ The first point is about both searches, the others about the red dwarfs.
 - **The search is incomplete above 10 days.** Its trial periods are too far apart there, an error found after the search. With closer periods on 500 of the test stars (`fine_grid.py`), the network finds 31.2% of the planets above 10 days instead of 27.5%. Over all periods it finds 46.0% instead of 45.4%, and its lead over the Gaussian process is 6.8 points instead of 5.6. The 57,276 stars were not searched again.
 - **Half of sectors 97 and 98 was not searched.** They last about twice as long as the others, and `src/lc.py` keeps the first 29.2 days. This touches 2,183 of the 178,750 light curves, on 2,016 stars. It was found after the search.
 - **The vetting rules were tuned on 255 official candidates,** of which they keep 233. Twenty signals were rejected by eye, without a second reader.
-- **"In no source checked" is not "new".** Papers, ExoFOP, Zenodo and the public code of about fifteen other searches were read. Most of the table of [NEMESIS II](https://arxiv.org/abs/2611.21758) is not public yet.
+- **"A candidate in no source checked" is not "new".** Two of the survivors around red dwarfs turned out on 29 December 2026 to have been detected before. Papers, ExoFOP, Zenodo and the public code of about fifteen other searches were read. Most of the table of [NEMESIS II](https://arxiv.org/abs/2611.21758) is not public yet.
 - **Three checks of the plan were measured but reject nothing at this stage:** the position of the star during the transit, the sky background, and dates shared by several stars. The nine signals above went through the first two later, and none of them shares its dates with another star.
 - **One method of the checks was replaced after first results.** The first photometry of the unseen data lost known planets. The new one was judged on those planets, and the limits did not move. For six of the nine signals, some of the unseen data had already served to select them.
 - **Planets were injected after NASA's own processing,** so what that processing removes is not counted.
@@ -165,7 +165,7 @@ The first point is about both searches, the others about the red dwarfs.
 ## What is in the repository
 
 - `src/`: the network (`net.py`), the two classical methods (`gp.py`, `classic.py`), the period search (`fold.py`, `pipeline.py`) and the checks. `modal_*.py` build the data, train and search on [Modal](https://modal.com).
-- `src/large/`: the search of the 278,071 FGK stars, with its own [README](src/large/README.md). `results/large/`: the tables behind its numbers.
+- `src/large/`: the search of the 278,071 FGK stars, with its own [README](src/large/README.md). `results/large/`: the tables behind its numbers. [`reported_by.csv`](results/large/reported_by.csv) names who else reported each signal, with a link.
 - `data/models/`: the two networks of each search. Each star is searched by the one trained on the other half of the sample.
 - `data/*.parquet`: the star list, the raw output of the final test, NASA's own signals and the table of each check. `results/`: the candidate table.
 - `src/ruleout/`: the thirteen checks in the order of the plan, and the search for hidden companions. `results/ruleout/` and `results/ruleout_large/`: their results for the red dwarfs and for the FGK stars.

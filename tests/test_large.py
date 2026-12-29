@@ -65,3 +65,17 @@ def test_listed_and_weaker_signals_on_unread_sectors():
     s = table("shuffles").query("own_transits == 'kept'")
     assert (s.shuffles == 1000).all()
     assert np.isin(233711812, s.tic[s.as_strong > 10])
+
+
+def test_every_signal_reported_by_others_names_its_sources():
+    u, r = table("unlisted"), table("reported_by")
+    assert u.reported_by[u.verdict == "reported by others"].notna().all()
+    assert r[["reported_by", "author", "link", "published", "their_label"]].notna().all().all()
+    names = r.groupby(["tic", "period_d"]).reported_by.agg(lambda s: set(s))
+    named = u.dropna(subset="reported_by").set_index(["tic", "period_d"]).reported_by.str.split("; ").map(set)
+    assert named.to_dict() == names.to_dict()
+    # the numbers of the paper
+    others = u[u.verdict == "reported by others"].set_index(["tic", "period_d"]).index
+    called = r[r.their_label == "candidate"].set_index(["tic", "period_d"]).index.unique()
+    assert called.isin(others).sum() == 119
+    assert (len(named), (u.verdict == "reported by others").sum(), r.reported_by.nunique()) == (857, 258, 163)

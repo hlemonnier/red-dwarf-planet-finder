@@ -70,3 +70,7 @@ Everything above is as it was written before the results. This part was not.
 | rejected by any check, check 11 as first written | 12 | 12 | 14 | 12 |
 
 The false positive that now passes is TIC 176772671 (NGTS J0930-18), a star of 85 Jupiter masses with the size of a giant planet. Its first rejection blamed a neighbour, which was the wrong reason.
+
+## Two earlier detections found later (2026-12-29)
+
+Check 1 had missed two entries of [eumemic/exoplanets](https://github.com/eumemic/exoplanets). TIC 155565608 at 3.9037 days is in their table of false alarms since 10 October 2026, set aside because a star within 15 arcseconds could make the dip. TIC 34518642 at 1.1682 days is in their table of tested signals since 8 October 2026, where it failed one test. Neither is among their candidates, so the outcome of check 1 does not change, but the detections came first and are now credited.
