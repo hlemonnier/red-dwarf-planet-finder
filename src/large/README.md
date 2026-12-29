@@ -36,6 +36,7 @@ The full survey requires the following additional inputs.
 | `light_curves.parquet` | star, sector and address of every 2-minute light curve | listing of the same bucket, sectors 1 to 109 |
 | `lists/official.parquet`, `lists/nasa_signals.parquet` | planets, TOI, CTOI, eclipsing binaries; signals of NASA's own search | NASA Exoplanet Archive, ExoFOP, MAST, 25 December 2026 |
 | `lists/unofficial.parquet`, `raw_peaks`, `unsorted`, `json_github`, `json_zenodo` | what papers, Zenodo records and GitHub repositories list | collected on 25 December 2026 |
+| `lists/sources.csv` | name, author, address and date of each of these sources | Zenodo and GitHub, 29 December 2026 |
 
 The two networks are `data/models/large_0.pt` and `large_1.pt`. Network 0 is trained on stars with even TIC numbers and searches the odd ones, and the reverse.
 
@@ -54,9 +55,19 @@ The two networks are `data/models/large_0.pt` and `large_1.pt`. Network 0 is tra
 | Second look at TIC 806647328 | `second_look.py` |
 | Shuffles of the seven signals (check 10) | `shuffle.py 1000 3` |
 | Known planets and false positives for the checks | `controls.py` |
-| Tables of `results/large/` | `tables.py` |
+| Tables of `results/large/` | `tables.py`, then `reported.py names` for who else reported each signal |
 
 To follow one star, `star_data.py signals.csv folder` downloads its light curves and writes what the network says about each moment, and `explain.py signals.csv folder` tells whether its dips belong to a planet that is already listed.
+
+## Who else reported a signal
+
+[`reported_by.csv`](../../results/large/reported_by.csv) has one row for each signal and source: who, where, since when, their period and what they call the signal. The column `reported_by` of `unlisted.csv` has the names only.
+
+- The entries were read automatically, except for five added by hand (`BY_HAND` in `reported.py`). Open the link before you rely on one.
+- A source in the list did not always claim a planet. `their_label` tells a candidate from a rejection or a detection without a verdict.
+- The date of a GitHub repository is the day it was created, so the entry itself can be more recent.
+
+If your work is missing or wrongly described, please open an issue.
 
 ## Where the code differs from the run
 

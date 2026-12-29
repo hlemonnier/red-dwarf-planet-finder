@@ -6,38 +6,39 @@ from astropy import units as u
 from astropy.coordinates import SkyCoord, get_body_barycentric
 from astropy.time import Time
 
-# who reported the same period on the same star before 2026-12-25, as far as the sources read show
+# who reported the same period on the same star before 2026-12-25, as far as the sources read show, the first ones only
+# (looked up again on 2026-12-29 in the wider lists of src/large/reported.py)
 PUBLISHED = {
-    417732194: "Zenodo 23651748 (Oct 2026)",
-    402339417: "Zenodo 25055686 (Dec 2026)",
-    409529230: "RAVEN table (2026); Zenodo 24285345 (Nov 2026)",
-    366760231: "Zenodo 24268631 (Nov 2026)",
-    32090046: "Zenodo 23858324 (Nov 2026)",
-    149927512: "arXiv 2602.23364 (Feb 2026)",
-    355815567: "public GitHub list named in Zenodo 24268631 (2026)",
-    88756273: 'tess-transit-hunter site, "weak lead" (2026)',
-    61710094: "Zenodo 23858324 (Nov 2026); ExoFOP (Dec 2026)",
-    322705950: "ExoFOP (Dec 2026)",
+    417732194: "Santhanalakshmi Ganesan, Zenodo 23651748 (Oct 2026)",
+    402339417: "GitHub eumemic/exoplanets (Oct 2026); Hoyer, Zenodo 25055686 (Dec 2026)",
+    409529230: "Lafarga et al., RAVEN table (2026); Benoit, Zenodo 24285345 (Nov 2026)",
+    366760231: "Park, Zenodo 23586757 (Oct 2026) and 24268631 (Nov 2026)",
+    32090046: "Mukesh, Zenodo 23858324 (Nov 2026)",
+    149927512: "ExoMiner++ 2.0 (Dec 2025); Gillis et al., arXiv 2602.23364 (Feb 2026)",
+    355815567: "GitHub eumemic/exoplanets (Oct 2026); Claybrook, Zenodo 24733521 (Dec 2026)",
+    88756273: 'GitHub Comdex4/tess-transit-hunter, "weak lead" (2026)',
+    61710094: "ExoMiner++ 2.0 (Dec 2025); Park, GitHub Sarang0218 (Oct 2026); Mukesh, Zenodo 23858324 (Nov 2026); ExoFOP (Dec 2026)",
+    322705950: "ExoMiner++ 2.0 (Dec 2025); ExoFOP (Dec 2026)",
     # found while vetting the nine signals
     257433294: "GitHub eumemic/exoplanets (Oct 2026)",
     239585318: "GitHub eumemic/exoplanets (Oct 2026)",
     257484286: "GitHub eumemic/exoplanets (Oct 2026)",
-    198412174: "GitHub Aidenn8/tess-planet-search (Oct 2026)",
-    309155144: "GitHub colindm/exofinder (Dec 2026)",
+    198412174: "ExoMiner++ 2.0 (Dec 2025); GitHub Aidenn8/tess-planet-search (Oct 2026)",
+    309155144: "ExoMiner++ 2.0 (Dec 2025); GitHub colindm/exofinder and Claybrook, Zenodo 24733521 (Dec 2026)",
 }
 TWO = {
-    96202086: "Zenodo 25245283 (Nov 2026)"
+    96202086: "ExoMiner++ 2.0 (Dec 2025); Reckling, Zenodo 24281869 (Nov 2026)"
 }  # two signals on this star: only the one of 0.63 day was reported
 NOW = 4400.5  # BTJD of 2026-12-26 0 h
 STATUS = [
-    "reported in no source checked",
+    "reported as a candidate in no source checked",
     "in NASA search results, not an official candidate",
     "reported by others",
 ]
 
 
 # detected by others and set aside, so not reported as a candidate
-SET_ASIDE = {220473814: "GitHub eumemic/exoplanets, set aside (Oct 2026)"}
+SET_ASIDE = dict.fromkeys([220473814, 155565608, 34518642], "GitHub eumemic/exoplanets, set aside (Oct 2026)")
 
 
 def seen(t, ra, dec):
